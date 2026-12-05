@@ -101,6 +101,15 @@ main h2 {
 }
 
 .karta {
+  /* karta jest przyciskiem, więc zerujemy jego domyślny wygląd */
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
   background: var(--kolor-powierzchni);
   border-radius: var(--zaokraglenie);
   overflow: hidden;
@@ -164,6 +173,47 @@ main h2 {
 
 .komunikat {
   color: var(--kolor-tekstu-przygaszony);
+}
+
+.opis {
+  color: var(--kolor-tekstu-przygaszony);
+}
+
+/* ---------- Ekran szczegółów ---------- */
+
+.szczegoly {
+  /* zasłania całą stronę, z własnym przewijaniem */
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow-y: auto;
+  background: var(--kolor-tla);
+  padding: calc(var(--odstep) + env(safe-area-inset-top)) var(--odstep) calc(var(--odstep) + env(safe-area-inset-bottom));
+}
+
+.szczegoly-wnetrze {
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+.zamknij {
+  min-height: 48px;
+  padding: 0 16px;
+  margin-bottom: var(--odstep);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--kolor-akcentu);
+  background: var(--kolor-powierzchni);
+  border: 1px solid #444;
+  border-radius: var(--zaokraglenie);
+}
+
+.szczegoly-plakat {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto var(--odstep);
+  border-radius: var(--zaokraglenie);
 }
 
 /* ---------- Większe ekrany: iPad i komputer ---------- */
