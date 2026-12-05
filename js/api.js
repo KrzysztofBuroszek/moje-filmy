@@ -45,6 +45,7 @@ function normalizeItem(item, mediaType) {
     mediaType: mediaType,
     title: item.title || item.name,
     poster_path: item.poster_path,
+    popularity: item.popularity || 0, // służy do ułożenia wyników wyszukiwania
   };
 }
 
@@ -54,12 +55,17 @@ async function fetchPopularMovies() {
   return data.results.map((item) => normalizeItem(item, "movie"));
 }
 
-// Szuka filmów i seriali po tytule (pomijamy osoby, które TMDb też zwraca)
+// Szuka seriali i filmów po tytule. Zapytania są osobne, bo wspólne wyszukiwanie TMDb ("multi")
+// potrafi wypchnąć serial za dokumenty o jego powstawaniu. Wyniki scalamy według popularności.
 async function searchTitles(title) {
-  const data = await requestTmdb("/search/multi", { query: title, page: 1 });
-  return data.results
-    .filter((item) => MEDIA_TYPES.includes(item.media_type))
-    .map((item) => normalizeItem(item, item.media_type));
+  const [series, movies] = await Promise.all([
+    requestTmdb("/search/tv", { query: title, page: 1 }),
+    requestTmdb("/search/movie", { query: title, page: 1 }),
+  ]);
+  return [
+    ...series.results.map((item) => normalizeItem(item, "tv")),
+    ...movies.results.map((item) => normalizeItem(item, "movie")),
+  ].sort((a, b) => b.popularity - a.popularity);
 }
 
 // Pobiera szczegóły filmu albo serialu: opis, daty, obsadę i kategorie wiekowe.
