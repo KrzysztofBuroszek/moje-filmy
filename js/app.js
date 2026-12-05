@@ -12,10 +12,13 @@ function showMessage(text) {
   messageElement.hidden = !text;
 }
 
-// Tworzy jedną kartę filmu. Używamy textContent, żeby dane z zewnątrz nie mogły wstrzyknąć kodu.
+// Tworzy jedną kartę filmu. Karta jest przyciskiem, więc da się ją dotknąć palcem i obsłużyć z klawiatury.
+// Używamy textContent, żeby dane z zewnątrz nie mogły wstrzyknąć kodu.
 function createMovieCard(movie) {
-  const card = document.createElement("article");
+  const card = document.createElement("button");
+  card.type = "button";
   card.className = "karta";
+  card.addEventListener("click", () => openDetails(movie.id));
 
   const poster = document.createElement("div");
   poster.className = "karta-plakat";
@@ -29,7 +32,7 @@ function createMovieCard(movie) {
     poster.textContent = "Brak plakatu";
   }
 
-  const title = document.createElement("h3");
+  const title = document.createElement("div");
   title.className = "karta-tytul";
   title.textContent = movie.title;
 

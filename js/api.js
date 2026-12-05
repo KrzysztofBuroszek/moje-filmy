@@ -24,20 +24,29 @@ async function requestTmdb(path, params = {}) {
   if (response.status === 401) {
     throw new Error("Token TMDb jest nieprawidłowy. Sprawdź plik config.js.");
   }
+  if (response.status === 404) {
+    throw new Error("Nie znaleziono tej pozycji w TMDb.");
+  }
   if (!response.ok) {
     throw new Error(`TMDb zwróciło błąd (kod ${response.status}).`);
   }
 
-  const data = await response.json();
-  return data.results;
+  return response.json();
 }
 
 // Pobiera listę aktualnie popularnych filmów
-function fetchPopularMovies() {
-  return requestTmdb("/movie/popular", { page: 1 });
+async function fetchPopularMovies() {
+  const data = await requestTmdb("/movie/popular", { page: 1 });
+  return data.results;
 }
 
 // Szuka filmów po tytule
-function searchMovies(title) {
-  return requestTmdb("/search/movie", { query: title, page: 1 });
+async function searchMovies(title) {
+  const data = await requestTmdb("/search/movie", { query: title, page: 1 });
+  return data.results;
+}
+
+// Pobiera szczegóły jednego filmu (opis, data premiery itd.)
+function fetchMovieDetails(movieId) {
+  return requestTmdb(`/movie/${encodeURIComponent(movieId)}`);
 }
