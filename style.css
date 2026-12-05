@@ -1,0 +1,159 @@
+/* Style aplikacji "Moje filmy": ciemny, filmowy wygląd, projekt najpierw na telefon */
+
+/* Kolory i rozmiary trzymamy w jednym miejscu, żeby łatwo je zmieniać */
+:root {
+  --kolor-tla: #121212;
+  --kolor-powierzchni: #1e1e1e;
+  --kolor-tekstu: #f2f2f2;
+  --kolor-tekstu-przygaszony: #a0a0a0;
+  --kolor-akcentu: #ffb000; /* ciepły bursztyn */
+  --odstep: 16px;
+  --wysokosc-nawigacji: 60px;
+  --zaokraglenie: 10px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--kolor-tla);
+  color: var(--kolor-tekstu);
+  /* czcionka systemowa: na iPhonie i iPadzie to SF */
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  /* miejsce na dolną nawigację, żeby nie zasłaniała treści */
+  padding-bottom: calc(var(--wysokosc-nawigacji) + env(safe-area-inset-bottom));
+}
+
+/* ---------- Nagłówek ---------- */
+
+.naglowek {
+  /* przykleja nagłówek do góry podczas przewijania */
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: var(--odstep);
+  padding-top: calc(var(--odstep) + env(safe-area-inset-top));
+  background: var(--kolor-powierzchni);
+  border-bottom: 2px solid var(--kolor-akcentu);
+}
+
+.naglowek h1 {
+  margin: 0;
+  font-size: 1.4rem;
+  color: var(--kolor-akcentu);
+}
+
+/* ---------- Nawigacja (na telefonie przyklejona do dołu) ---------- */
+
+.nawigacja {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  background: var(--kolor-powierzchni);
+  border-top: 1px solid #333;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.nawigacja a {
+  flex: 1;
+  /* min. 44 px wysokości, żeby łatwo trafić palcem */
+  min-height: var(--wysokosc-nawigacji);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--kolor-tekstu-przygaszony);
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+
+.nawigacja a.aktywna {
+  color: var(--kolor-akcentu);
+  font-weight: 600;
+}
+
+/* ---------- Treść i siatka kart ---------- */
+
+main {
+  /* na dużych ekranach treść nie rozciąga się na całą szerokość */
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--odstep);
+  padding-left: calc(var(--odstep) + env(safe-area-inset-left));
+  padding-right: calc(var(--odstep) + env(safe-area-inset-right));
+}
+
+main h2 {
+  margin: 0 0 var(--odstep);
+  font-size: 1.1rem;
+}
+
+.siatka {
+  display: grid;
+  /* telefon: 2 kolumny, a większe ekrany same dobiorą liczbę kolumn */
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--odstep);
+}
+
+.karta {
+  background: var(--kolor-powierzchni);
+  border-radius: var(--zaokraglenie);
+  overflow: hidden;
+}
+
+/* miejsce na plakat w proporcjach 2:3 */
+.karta-plakat {
+  aspect-ratio: 2 / 3;
+  background: #2a2a2a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--kolor-tekstu-przygaszony);
+  font-size: 0.85rem;
+}
+
+.karta-tytul {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+}
+
+.karta-plakat img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.komunikat {
+  color: var(--kolor-tekstu-przygaszony);
+}
+
+/* ---------- Większe ekrany: iPad i komputer ---------- */
+
+@media (min-width: 768px) {
+  /* nawigacja przechodzi pod nagłówek i przestaje być przyklejona do dołu */
+  .nawigacja {
+    position: static;
+    padding-bottom: 0;
+  }
+
+  body {
+    padding-bottom: 0;
+  }
+
+  .nawigacja a {
+    flex: none;
+    padding: 0 24px;
+    min-height: 48px;
+  }
+
+  .siatka {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  }
+}
