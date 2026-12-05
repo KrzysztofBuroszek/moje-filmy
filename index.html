@@ -21,7 +21,12 @@
   </nav>
 
   <main>
-    <h2>Popularne</h2>
+    <form id="formularz-szukania" class="szukaj" role="search">
+      <input id="pole-szukania" type="search" placeholder="Wpisz tytuł filmu" aria-label="Tytuł filmu" maxlength="100" autocomplete="off">
+      <button type="submit">Szukaj</button>
+    </form>
+
+    <h2 id="naglowek-listy">Popularne</h2>
     <p id="komunikat" class="komunikat" aria-live="polite" hidden></p>
     <section id="siatka" class="siatka" aria-label="Lista filmów"></section>
   </main>
