@@ -1,13 +1,15 @@
 // Komunikacja z TMDb: tu są wszystkie zapytania do zewnętrznego API.
 
-// Pobiera listę aktualnie popularnych filmów
-async function fetchPopularMovies() {
+// Wspólna funkcja wysyłająca zapytanie do TMDb, z obsługą błędów po polsku
+async function requestTmdb(path, params = {}) {
   // jeśli token nie został jeszcze wpisany, mówimy o tym wprost zamiast wysyłać zapytanie
   if (CONFIG.TMDB_TOKEN === "WKLEJ_TUTAJ_TOKEN") {
     throw new Error("Brak tokenu TMDb. Wpisz go w pliku config.js.");
   }
 
-  const url = `${CONFIG.TMDB_API_URL}/movie/popular?language=${CONFIG.LANGUAGE}&page=1`;
+  // URLSearchParams sam zamienia polskie znaki i spacje na bezpieczny zapis w adresie
+  const query = new URLSearchParams({ language: CONFIG.LANGUAGE, ...params });
+  const url = `${CONFIG.TMDB_API_URL}${path}?${query}`;
 
   let response;
   try {
@@ -28,4 +30,14 @@ async function fetchPopularMovies() {
 
   const data = await response.json();
   return data.results;
+}
+
+// Pobiera listę aktualnie popularnych filmów
+function fetchPopularMovies() {
+  return requestTmdb("/movie/popular", { page: 1 });
+}
+
+// Szuka filmów po tytule
+function searchMovies(title) {
+  return requestTmdb("/search/movie", { query: title, page: 1 });
 }
