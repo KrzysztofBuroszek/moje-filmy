@@ -46,7 +46,10 @@ async function searchMovies(title) {
   return data.results;
 }
 
-// Pobiera szczegóły jednego filmu (opis, data premiery itd.)
+// Pobiera szczegóły jednego filmu (opis, data premiery, obsada, kategorie wiekowe)
+// append_to_response pozwala dostać obsadę i kategorie wiekowe w tym samym zapytaniu
 function fetchMovieDetails(movieId) {
-  return requestTmdb(`/movie/${encodeURIComponent(movieId)}`);
+  return requestTmdb(`/movie/${encodeURIComponent(movieId)}`, {
+    append_to_response: "credits,release_dates",
+  });
 }

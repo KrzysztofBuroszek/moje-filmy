@@ -23,6 +23,66 @@ function formatReleaseDate(dateText) {
   });
 }
 
+// Kraje sprawdzane w kolejności, gdy brakuje kategorii wiekowej dla Polski (najbliższe nam rynki)
+const FALLBACK_COUNTRIES = ["DE", "CZ", "SK", "GB", "US"];
+
+// Zwraca pierwszą niepustą kategorię wiekową z wpisu jednego kraju (albo pusty tekst)
+function certificationOf(countryEntry) {
+  const found = countryEntry.release_dates.find((item) => item.certification);
+  return found ? found.certification : "";
+}
+
+// Podaje kategorię wiekową: najpierw z Polski, potem z najbliższego kraju (z dopiskiem kraju),
+// a gdy nigdzie jej nie ma, wpisuje "brak informacji"
+function getAgeRating(movie) {
+  const countries = (movie.release_dates && movie.release_dates.results) || [];
+
+  for (const code of ["PL", ...FALLBACK_COUNTRIES]) {
+    const entry = countries.find((country) => country.iso_3166_1 === code);
+    const certification = entry ? certificationOf(entry) : "";
+    if (certification) {
+      return code === "PL" ? certification : `${certification} (${code})`;
+    }
+  }
+
+  // ostatnia szansa: dowolny inny kraj
+  for (const entry of countries) {
+    const certification = certificationOf(entry);
+    if (certification) {
+      return `${certification} (${entry.iso_3166_1})`;
+    }
+  }
+  return "brak informacji";
+}
+
+// Buduje sekcję z obsadą: pokazujemy tylko pierwszych 8 aktorów, żeby lista była czytelna
+function createCastSection(movie) {
+  const section = document.createElement("section");
+
+  const heading = document.createElement("h3");
+  heading.textContent = "Obsada";
+  section.appendChild(heading);
+
+  const cast = (movie.credits && movie.credits.cast) || [];
+  if (cast.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "opis";
+    empty.textContent = "Brak informacji o obsadzie.";
+    section.appendChild(empty);
+    return section;
+  }
+
+  const list = document.createElement("ul");
+  list.className = "obsada";
+  for (const actor of cast.slice(0, 8)) {
+    const item = document.createElement("li");
+    item.textContent = actor.character ? `${actor.name} jako ${actor.character}` : actor.name;
+    list.appendChild(item);
+  }
+  section.appendChild(list);
+  return section;
+}
+
 // Buduje zawartość ekranu szczegółów. Używamy textContent, żeby dane z zewnątrz nie mogły wstrzyknąć kodu.
 function renderDetails(movie) {
   const wrapper = document.createDocumentFragment();
@@ -45,7 +105,11 @@ function renderDetails(movie) {
   const overview = document.createElement("p");
   overview.textContent = movie.overview || "Brak opisu w języku polskim.";
 
-  wrapper.append(title, release, overview);
+  const ageRating = document.createElement("p");
+  ageRating.className = "opis";
+  ageRating.textContent = `Kategoria wiekowa: ${getAgeRating(movie)}`;
+
+  wrapper.append(title, release, ageRating, overview, createCastSection(movie));
   detailsContentElement.replaceChildren(wrapper);
 }
 
