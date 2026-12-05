@@ -18,7 +18,7 @@ function createMovieCard(movie) {
   const card = document.createElement("button");
   card.type = "button";
   card.className = "karta";
-  card.addEventListener("click", () => openDetails(movie.id));
+  card.addEventListener("click", () => openDetails(movie.id, movie.mediaType));
 
   const poster = document.createElement("div");
   poster.className = "karta-plakat";
@@ -65,7 +65,7 @@ searchForm.addEventListener("submit", (event) => {
     showMovies("Popularne", fetchPopularMovies);
     return;
   }
-  showMovies(`Wyniki dla: ${title}`, () => searchMovies(title));
+  showMovies(`Wyniki dla: ${title}`, () => searchTitles(title));
 });
 
 showMovies("Popularne", fetchPopularMovies);

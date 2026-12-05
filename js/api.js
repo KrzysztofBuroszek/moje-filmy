@@ -1,5 +1,8 @@
 // Komunikacja z TMDb: tu są wszystkie zapytania do zewnętrznego API.
 
+// Rodzaje pozycji, które obsługujemy: film ("movie") i serial ("tv")
+const MEDIA_TYPES = ["movie", "tv"];
+
 // Wspólna funkcja wysyłająca zapytanie do TMDb, z obsługą błędów po polsku
 async function requestTmdb(path, params = {}) {
   // jeśli token nie został jeszcze wpisany, mówimy o tym wprost zamiast wysyłać zapytanie
@@ -34,22 +37,39 @@ async function requestTmdb(path, params = {}) {
   return response.json();
 }
 
+// Ujednolica film i serial do jednego kształtu, bo TMDb nazywa pola inaczej
+// (film ma "title", serial ma "name")
+function normalizeItem(item, mediaType) {
+  return {
+    id: item.id,
+    mediaType: mediaType,
+    title: item.title || item.name,
+    poster_path: item.poster_path,
+  };
+}
+
 // Pobiera listę aktualnie popularnych filmów
 async function fetchPopularMovies() {
   const data = await requestTmdb("/movie/popular", { page: 1 });
-  return data.results;
+  return data.results.map((item) => normalizeItem(item, "movie"));
 }
 
-// Szuka filmów po tytule
-async function searchMovies(title) {
-  const data = await requestTmdb("/search/movie", { query: title, page: 1 });
-  return data.results;
+// Szuka filmów i seriali po tytule (pomijamy osoby, które TMDb też zwraca)
+async function searchTitles(title) {
+  const data = await requestTmdb("/search/multi", { query: title, page: 1 });
+  return data.results
+    .filter((item) => MEDIA_TYPES.includes(item.media_type))
+    .map((item) => normalizeItem(item, item.media_type));
 }
 
-// Pobiera szczegóły jednego filmu (opis, data premiery, obsada, kategorie wiekowe)
-// append_to_response pozwala dostać obsadę i kategorie wiekowe w tym samym zapytaniu
-function fetchMovieDetails(movieId) {
-  return requestTmdb(`/movie/${encodeURIComponent(movieId)}`, {
-    append_to_response: "credits,release_dates",
+// Pobiera szczegóły filmu albo serialu: opis, daty, obsadę i kategorie wiekowe.
+// append_to_response pozwala dostać dodatkowe dane w tym samym zapytaniu.
+function fetchDetails(id, mediaType) {
+  if (!MEDIA_TYPES.includes(mediaType)) {
+    throw new Error("Nieznany rodzaj pozycji.");
+  }
+  const ratings = mediaType === "movie" ? "release_dates" : "content_ratings";
+  return requestTmdb(`/${mediaType}/${encodeURIComponent(id)}`, {
+    append_to_response: `credits,${ratings}`,
   });
 }

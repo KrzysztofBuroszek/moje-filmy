@@ -1,9 +1,12 @@
-// Widok szczegółów filmu: ekran nakładany na listę, z przyciskiem powrotu.
+// Widok szczegółów filmu lub serialu: ekran nakładany na listę, z przyciskiem powrotu.
 
 const detailsElement = document.getElementById("szczegoly");
 const detailsContentElement = document.getElementById("szczegoly-tresc");
 const detailsMessageElement = document.getElementById("szczegoly-komunikat");
 const closeButton = document.getElementById("zamknij");
+
+// Kraje sprawdzane w kolejności, gdy brakuje kategorii wiekowej dla Polski (najbliższe nam rynki)
+const FALLBACK_COUNTRIES = ["DE", "CZ", "SK", "GB", "US"];
 
 // Pokazuje komunikat w widoku szczegółów (ładowanie, błąd)
 function showDetailsMessage(text) {
@@ -23,105 +26,125 @@ function formatReleaseDate(dateText) {
   });
 }
 
-// Kraje sprawdzane w kolejności, gdy brakuje kategorii wiekowej dla Polski (najbliższe nam rynki)
-const FALLBACK_COUNTRIES = ["DE", "CZ", "SK", "GB", "US"];
+// Zbiera kategorie wiekowe do jednej listy {kraj, kategoria}.
+// Film ma je w "release_dates", a serial w "content_ratings", w innym kształcie.
+function collectRatings(item) {
+  const ratings = [];
 
-// Zwraca pierwszą niepustą kategorię wiekową z wpisu jednego kraju (albo pusty tekst)
-function certificationOf(countryEntry) {
-  const found = countryEntry.release_dates.find((item) => item.certification);
-  return found ? found.certification : "";
+  if (item.release_dates) {
+    for (const country of item.release_dates.results) {
+      const found = country.release_dates.find((entry) => entry.certification);
+      if (found) {
+        ratings.push({ country: country.iso_3166_1, value: found.certification });
+      }
+    }
+  }
+  if (item.content_ratings) {
+    for (const entry of item.content_ratings.results) {
+      if (entry.rating) {
+        ratings.push({ country: entry.iso_3166_1, value: entry.rating });
+      }
+    }
+  }
+  return ratings;
 }
 
 // Podaje kategorię wiekową: najpierw z Polski, potem z najbliższego kraju (z dopiskiem kraju),
-// a gdy nigdzie jej nie ma, wpisuje "brak informacji"
-function getAgeRating(movie) {
-  const countries = (movie.release_dates && movie.release_dates.results) || [];
+// potem z dowolnego, a gdy nigdzie jej nie ma, wpisuje "brak informacji"
+function getAgeRating(item) {
+  const ratings = collectRatings(item);
 
   for (const code of ["PL", ...FALLBACK_COUNTRIES]) {
-    const entry = countries.find((country) => country.iso_3166_1 === code);
-    const certification = entry ? certificationOf(entry) : "";
-    if (certification) {
-      return code === "PL" ? certification : `${certification} (${code})`;
+    const found = ratings.find((rating) => rating.country === code);
+    if (found) {
+      return code === "PL" ? found.value : `${found.value} (${code})`;
     }
   }
-
-  // ostatnia szansa: dowolny inny kraj
-  for (const entry of countries) {
-    const certification = certificationOf(entry);
-    if (certification) {
-      return `${certification} (${entry.iso_3166_1})`;
-    }
+  if (ratings.length > 0) {
+    return `${ratings[0].value} (${ratings[0].country})`;
   }
   return "brak informacji";
 }
 
+// Tworzy akapit z opisem; klasa "opis" daje przygaszony kolor
+function createInfoLine(text) {
+  const line = document.createElement("p");
+  line.className = "opis";
+  line.textContent = text;
+  return line;
+}
+
 // Buduje sekcję z obsadą: pokazujemy tylko pierwszych 8 aktorów, żeby lista była czytelna
-function createCastSection(movie) {
+function createCastSection(item) {
   const section = document.createElement("section");
 
   const heading = document.createElement("h3");
   heading.textContent = "Obsada";
   section.appendChild(heading);
 
-  const cast = (movie.credits && movie.credits.cast) || [];
+  const cast = (item.credits && item.credits.cast) || [];
   if (cast.length === 0) {
-    const empty = document.createElement("p");
-    empty.className = "opis";
-    empty.textContent = "Brak informacji o obsadzie.";
-    section.appendChild(empty);
+    section.appendChild(createInfoLine("Brak informacji o obsadzie."));
     return section;
   }
 
   const list = document.createElement("ul");
   list.className = "obsada";
   for (const actor of cast.slice(0, 8)) {
-    const item = document.createElement("li");
-    item.textContent = actor.character ? `${actor.name} jako ${actor.character}` : actor.name;
-    list.appendChild(item);
+    const entry = document.createElement("li");
+    entry.textContent = actor.character ? `${actor.name} jako ${actor.character}` : actor.name;
+    list.appendChild(entry);
   }
   section.appendChild(list);
   return section;
 }
 
 // Buduje zawartość ekranu szczegółów. Używamy textContent, żeby dane z zewnątrz nie mogły wstrzyknąć kodu.
-function renderDetails(movie) {
+function renderDetails(item, mediaType) {
   const wrapper = document.createDocumentFragment();
+  const title = item.title || item.name; // film ma "title", serial ma "name"
 
-  if (movie.poster_path) {
+  if (item.poster_path) {
     const img = document.createElement("img");
     img.className = "szczegoly-plakat";
-    img.src = CONFIG.TMDB_IMG_URL + movie.poster_path;
-    img.alt = `Plakat: ${movie.title}`;
+    img.src = CONFIG.TMDB_IMG_URL + item.poster_path;
+    img.alt = `Plakat: ${title}`;
     wrapper.appendChild(img);
   }
 
-  const title = document.createElement("h2");
-  title.textContent = movie.title;
+  const heading = document.createElement("h2");
+  heading.textContent = title;
+  wrapper.appendChild(heading);
 
-  const release = document.createElement("p");
-  release.className = "opis";
-  release.textContent = `Premiera: ${formatReleaseDate(movie.release_date)}`;
+  const releaseDate = item.release_date || item.first_air_date;
+  wrapper.appendChild(createInfoLine(`Premiera: ${formatReleaseDate(releaseDate)}`));
+
+  // liczba sezonów i odcinków jest tylko w serialach
+  if (mediaType === "tv") {
+    wrapper.appendChild(
+      createInfoLine(`Sezony: ${item.number_of_seasons ?? "?"}, odcinki: ${item.number_of_episodes ?? "?"}`)
+    );
+  }
+
+  wrapper.appendChild(createInfoLine(`Kategoria wiekowa: ${getAgeRating(item)}`));
 
   const overview = document.createElement("p");
-  overview.textContent = movie.overview || "Brak opisu w języku polskim.";
+  overview.textContent = item.overview || "Brak opisu w języku polskim.";
+  wrapper.appendChild(overview);
 
-  const ageRating = document.createElement("p");
-  ageRating.className = "opis";
-  ageRating.textContent = `Kategoria wiekowa: ${getAgeRating(movie)}`;
-
-  wrapper.append(title, release, ageRating, overview, createCastSection(movie));
+  wrapper.appendChild(createCastSection(item));
   detailsContentElement.replaceChildren(wrapper);
 }
 
-// Otwiera ekran szczegółów i pobiera dane filmu o podanym numerze
-async function openDetails(movieId) {
+// Otwiera ekran szczegółów i pobiera dane pozycji o podanym numerze i rodzaju
+async function openDetails(id, mediaType) {
   detailsElement.hidden = false;
   detailsContentElement.replaceChildren();
   showDetailsMessage("Ładowanie...");
   try {
-    const movie = await fetchMovieDetails(movieId);
+    const item = await fetchDetails(id, mediaType);
     showDetailsMessage("");
-    renderDetails(movie);
+    renderDetails(item, mediaType);
   } catch (error) {
     showDetailsMessage(error.message);
   }
