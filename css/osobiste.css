@@ -121,3 +121,20 @@
 .przycisk-notatki:disabled {
   opacity: 0.5;
 }
+
+/* Plakietka z własną oceną w rogu plakatu na karcie */
+.karta-plakat {
+  position: relative;
+}
+
+.karta-ocena {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #f5a623;
+  background: rgba(0, 0, 0, 0.75);
+  border-radius: 12px;
+}
