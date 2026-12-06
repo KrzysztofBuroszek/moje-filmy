@@ -42,6 +42,7 @@ const komunikatHasla = document.getElementById("zmiana-hasla-komunikat");
 
 // Pokazuje komunikat: domyślnie jako błąd (czerwony), a z udany=true jako powodzenie (zielony)
 function ustawKomunikat(element, tekst, udany) {
+  if (!element) return; // starsza wersja strony może nie mieć tego elementu
   element.textContent = tekst;
   element.classList.toggle("udany", Boolean(udany));
 }
@@ -72,7 +73,7 @@ function opiszBlad(blad) {
 function ustawZajety(zajety) {
   przyciskZaloguj.disabled = zajety;
   przyciskZaloz.disabled = zajety;
-  przyciskZapomnialem.disabled = zajety;
+  if (przyciskZapomnialem) przyciskZapomnialem.disabled = zajety;
 }
 
 // Odczytuje i sprawdza dane z formularza; zwraca null, gdy są błędne
@@ -123,7 +124,7 @@ async function wyslijLinkResetu() {
 
 // Czyści pola i komunikat ekranu zmiany hasła
 function wyczyscPanelHasla() {
-  formularzHasla.reset();
+  if (formularzHasla) formularzHasla.reset();
   ustawKomunikat(komunikatHasla, "");
 }
 
@@ -181,28 +182,34 @@ function start() {
   przyciskZaloz.addEventListener("click", function () {
     wykonaj(createUserWithEmailAndPassword);
   });
-  przyciskZapomnialem.addEventListener("click", wyslijLinkResetu);
   przyciskWyloguj.addEventListener("click", function () {
     signOut(window.mfFirebase.auth);
   });
 
-  przyciskZmienHaslo.addEventListener("click", function () {
-    wyczyscPanelHasla();
-    panelHasla.hidden = false;
-  });
-  przyciskZamknijHaslo.addEventListener("click", function () {
-    panelHasla.hidden = true;
-    wyczyscPanelHasla();
-  });
-  formularzHasla.addEventListener("submit", function (zdarzenie) {
-    zdarzenie.preventDefault();
-    zmienHaslo();
-  });
+  // Przypomnienie i zmiana hasła to dodatki: gdyby strona była w starszej wersji
+  // (bez ich elementów), logowanie i tak ma działać
+  try {
+    przyciskZapomnialem.addEventListener("click", wyslijLinkResetu);
+    przyciskZmienHaslo.addEventListener("click", function () {
+      wyczyscPanelHasla();
+      panelHasla.hidden = false;
+    });
+    przyciskZamknijHaslo.addEventListener("click", function () {
+      panelHasla.hidden = true;
+      wyczyscPanelHasla();
+    });
+    formularzHasla.addEventListener("submit", function (zdarzenie) {
+      zdarzenie.preventDefault();
+      zmienHaslo();
+    });
+  } catch (blad) {
+    console.error("Nie udało się podłączyć obsługi hasła:", blad);
+  }
 
   // Reaguje na każdą zmianę: zalogowanie, wylogowanie, powrót na stronę
   onAuthStateChanged(window.mfFirebase.auth, function (uzytkownik) {
     napisLadowanie.hidden = true;
-    panelHasla.hidden = true;
+    if (panelHasla) panelHasla.hidden = true;
     wyczyscPanelHasla();
     if (uzytkownik) {
       ekranLogowania.hidden = true;
@@ -218,6 +225,14 @@ function start() {
     // Informujemy resztę aplikacji, że zmieniło się konto (np. żeby nie zostały dane poprzedniej osoby)
     window.dispatchEvent(new Event("mf-konto-zmienione"));
   });
+
+  // Jeśli nic się nie wydarzy, nie zostawiamy użytkownika z samym napisem „Sprawdzam…”
+  setTimeout(function () {
+    if (!napisLadowanie.hidden) {
+      napisLadowanie.textContent =
+        "Logowanie nie odpowiada. Odśwież stronę. Jeśli to nie pomoże, sprawdź, czy wszystkie pliki z ostatniej wersji są wgrane.";
+    }
+  }, 10000);
 }
 
 start();
