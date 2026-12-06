@@ -46,6 +46,8 @@ function normalizeItem(item, mediaType) {
     title: item.title || item.name,
     poster_path: item.poster_path,
     popularity: item.popularity || 0, // służy do ułożenia wyników wyszukiwania
+    rating: item.vote_average || 0, // ocena widzów w TMDb (0-10)
+    date: item.release_date || item.first_air_date || "", // data premiery lub pierwszego odcinka
   };
 }
 
