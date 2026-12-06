@@ -1,5 +1,5 @@
 // Osobiste dane o pozycji zapisywane w Firestore, osobno dla każdego użytkownika:
-// własna ocena chęci obejrzenia w skali 1-10 (później także notatki).
+// własna ocena chęci obejrzenia w skali 1-10 i własna notatka.
 // Dane leżą w: users/{id użytkownika}/personal/{rodzaj}_{numer z TMDb}
 // Ładowany jako moduł, po js/firebase.js.
 
@@ -19,10 +19,20 @@ function getPersonalRef(id, mediaType) {
   return doc(window.mfFirebase.db, "users", user.uid, "personal", `${mediaType}_${id}`);
 }
 
+// Wczytuje dokument pozycji; gdy go jeszcze nie ma, zwraca pusty obiekt
+async function getPersonalData(id, mediaType) {
+  const snapshot = await getDoc(getPersonalRef(id, mediaType));
+  return snapshot.exists() ? snapshot.data() : {};
+}
+
 // Zwraca ocenę chęci obejrzenia (1-10) albo null, gdy jej nie ma
 async function getRating(id, mediaType) {
-  const snapshot = await getDoc(getPersonalRef(id, mediaType));
-  return snapshot.exists() ? (snapshot.data().rating ?? null) : null;
+  return (await getPersonalData(id, mediaType)).rating ?? null;
+}
+
+// Zwraca własną notatkę albo pusty tekst
+async function getNote(id, mediaType) {
+  return (await getPersonalData(id, mediaType)).note ?? "";
 }
 
 // Zapisuje ocenę. Opcja merge zachowuje inne pola dokumentu (np. przyszłe notatki).
@@ -45,6 +55,23 @@ async function setRating(item, mediaType, rating) {
   );
 }
 
+// Zapisuje notatkę (do 2000 znaków). Pusta notatka usuwa tekst, ale zostawia resztę dokumentu.
+async function setNote(item, mediaType, text) {
+  const cleanText = String(text).trim().slice(0, 2000);
+  await setDoc(
+    getPersonalRef(item.id, mediaType),
+    {
+      id: item.id,
+      mediaType: mediaType,
+      title: item.title || item.name || "",
+      posterPath: item.poster_path || null,
+      note: cleanText || null,
+      updatedAt: serverTimestamp()
+    },
+    { merge: true }
+  );
+}
+
 // Usuwa ocenę (zostawia resztę dokumentu)
 async function clearRating(id, mediaType) {
   await setDoc(
@@ -55,4 +82,4 @@ async function clearRating(id, mediaType) {
 }
 
 // Udostępniamy funkcje skryptom, które nie są modułami (np. details.js)
-window.mfPersonal = { getRating, setRating, clearRating };
+window.mfPersonal = { getRating, setRating, clearRating, getNote, setNote };

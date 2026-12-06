@@ -226,6 +226,64 @@ function createRatingSection(item, mediaType) {
   return section;
 }
 
+// Własna notatka o pozycji, zapisywana na koncie (window.mfPersonal z js/personal.js).
+// Tekst zapisuje się dopiero po dotknięciu przycisku "Zapisz notatkę".
+function createNoteSection(item, mediaType) {
+  const section = document.createElement("section");
+  section.className = "notatka";
+
+  const heading = document.createElement("h3");
+  heading.textContent = "Moja notatka";
+  section.appendChild(heading);
+
+  if (!window.mfPersonal) {
+    section.appendChild(createInfoLine("Notatki są niedostępne. Odśwież stronę."));
+    return section;
+  }
+
+  const field = document.createElement("textarea");
+  field.className = "notatka-pole";
+  field.rows = 4;
+  field.maxLength = 2000;
+  field.placeholder = "Wpisz własną notatkę o tej pozycji";
+  field.setAttribute("aria-label", "Moja notatka");
+  field.disabled = true; // odblokujemy po wczytaniu zapisanej notatki
+
+  const saveButton = document.createElement("button");
+  saveButton.type = "button";
+  saveButton.className = "przycisk-notatki";
+  saveButton.textContent = "Zapisz notatkę";
+  saveButton.disabled = true;
+
+  const status = createInfoLine("");
+
+  window.mfPersonal
+    .getNote(item.id, mediaType)
+    .then((note) => {
+      field.value = note; // textarea.value nie interpretuje kodu HTML
+      field.disabled = false;
+      saveButton.disabled = false;
+    })
+    .catch(() => {
+      status.textContent = "Nie udało się wczytać notatki.";
+    });
+
+  saveButton.addEventListener("click", async () => {
+    saveButton.disabled = true; // blokada na czas zapisu
+    status.textContent = "";
+    try {
+      await window.mfPersonal.setNote(item, mediaType, field.value);
+      status.textContent = "Zapisano.";
+    } catch (error) {
+      status.textContent = "Nie udało się zapisać notatki. Sprawdź połączenie i spróbuj ponownie.";
+    }
+    saveButton.disabled = false;
+  });
+
+  section.append(field, saveButton, status);
+  return section;
+}
+
 // Przycisk powrotu do listy
 function createBackButton() {
   const button = document.createElement("button");
@@ -270,6 +328,7 @@ function renderDetails(item, mediaType) {
 
   wrapper.appendChild(createWatchedButton(item, mediaType));
   wrapper.appendChild(createRatingSection(item, mediaType));
+  wrapper.appendChild(createNoteSection(item, mediaType));
 
   const overview = document.createElement("p");
   overview.textContent = item.overview || "Brak opisu w języku polskim.";
