@@ -9,11 +9,12 @@
   <title>Moje filmy</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/auth.css">
+  <link rel="stylesheet" href="css/osobiste.css">
 </head>
 <body>
   <header class="naglowek">
     <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
-    <h1>Moje filmy <span class="wersja">v0.11.0</span></h1>
+    <h1>Moje filmy <span class="wersja">v0.12.0</span></h1>
     <!-- stan połączenia z Firebase: ⏳ łączenie, ✅ działa, ❌ błąd -->
     <p id="stan-firebase" class="wersja">Firebase ⏳</p>
     <!-- pasek konta: widoczny tylko po zalogowaniu -->
@@ -112,5 +113,7 @@
   <script type="module" src="js/firebase.js" onerror="mfUstawStanFirebase(false)"></script>
   <!-- logowanie ładujemy po firebase.js (moduły uruchamiają się w tej kolejności) -->
   <script type="module" src="js/auth.js"></script>
+  <!-- historia obejrzanych (Firestore) -->
+  <script type="module" src="js/watched.js"></script>
 </body>
 </html>
