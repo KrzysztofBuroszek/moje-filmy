@@ -49,3 +49,34 @@
   border-radius: 20px;
   cursor: pointer;
 }
+
+/* Własna ocena chęci obejrzenia: dziesięć przycisków w dwóch rzędach po pięć */
+.ocena-wlasna {
+  margin: 16px 0;
+}
+
+.ocena-przyciski {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.ocena-przycisk {
+  min-height: 48px;
+  font-size: 18px;
+  font-weight: 600;
+  color: #f5a623;
+  background: transparent;
+  border: 1px solid #f5a623;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.ocena-przycisk.aktywny {
+  color: #141414;
+  background: #f5a623;
+}
+
+.ocena-przycisk:disabled {
+  opacity: 0.5;
+}
