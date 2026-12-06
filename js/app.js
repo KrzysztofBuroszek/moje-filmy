@@ -10,6 +10,7 @@ const sortSelect = document.getElementById("sortowanie");
 const filtersElement = document.getElementById("pasek-filtrow");
 const searchTab = document.getElementById("zakladka-szukaj");
 const watchedTab = document.getElementById("zakladka-obejrzane");
+const listsTab = document.getElementById("zakladka-listy");
 const recentElement = document.getElementById("ostatnie-wyszukiwania");
 
 // Pokazuje komunikat dla użytkownika (ładowanie, błąd, brak wyników)
@@ -53,7 +54,7 @@ let currentItems = [];
 // Nagłówek widoku wyszukiwania, żeby wrócić do niego po zakładce Obejrzane
 let searchHeading = "Popularne";
 
-// Aktywna zakładka: "search" albo "watched"
+// Aktywna zakładka: "search", "watched" albo "lists"
 let activeTab = "search";
 
 // Funkcje porównujące dla każdego sposobu sortowania (od największej wartości)
@@ -102,6 +103,7 @@ function setActiveTab(tab) {
   activeTab = tab;
   searchTab.classList.toggle("aktywna", tab === "search");
   watchedTab.classList.toggle("aktywna", tab === "watched");
+  listsTab.classList.toggle("aktywna", tab === "lists");
   searchForm.hidden = tab !== "search";
   filtersElement.hidden = tab !== "search";
   // ostatnie wyszukiwania pokazujemy tylko w zakładce Szukaj i tylko gdy coś w nich jest
@@ -138,6 +140,15 @@ async function showWatchedTab() {
   }
 }
 
+// Zakładka Moje listy: na razie pusta (później "Oczekujące" i lista rodzinna).
+// Czyścimy siatkę, żeby nie została lista z poprzedniej zakładki.
+function showListsTab() {
+  setActiveTab("lists");
+  headingElement.textContent = "Moje listy";
+  gridElement.replaceChildren();
+  showMessage("Tu pojawią się listy „Oczekujące” i lista rodzinna. Na razie ta zakładka jest pusta.");
+}
+
 searchTab.addEventListener("click", (event) => {
   event.preventDefault(); // to linki z href="#", więc bez tego strona skoczyłaby na górę
   showSearchTab();
@@ -145,6 +156,10 @@ searchTab.addEventListener("click", (event) => {
 watchedTab.addEventListener("click", (event) => {
   event.preventDefault();
   showWatchedTab();
+});
+listsTab.addEventListener("click", (event) => {
+  event.preventDefault();
+  showListsTab();
 });
 
 // Po zamknięciu szczegółów odświeżamy historię, bo pozycję można było dodać albo cofnąć
