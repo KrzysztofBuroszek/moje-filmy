@@ -4,19 +4,31 @@
 // Ładowany jako moduł, po js/firebase.js.
 
 import {
+  collection,
   doc,
   getDoc,
+  getDocs,
   setDoc,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-// Zwraca odwołanie do dokumentu pozycji albo błąd, gdy nikt nie jest zalogowany
-function getPersonalRef(id, mediaType) {
+// Zwraca zalogowanego użytkownika albo zgłasza błąd
+function getCurrentUser() {
   const user = window.mfFirebase.auth.currentUser;
   if (!user) {
     throw new Error("Zaloguj się, aby korzystać z ocen.");
   }
-  return doc(window.mfFirebase.db, "users", user.uid, "personal", `${mediaType}_${id}`);
+  return user;
+}
+
+// Zwraca odwołanie do dokumentu pozycji
+function getPersonalRef(id, mediaType) {
+  return doc(window.mfFirebase.db, "users", getCurrentUser().uid, "personal", `${mediaType}_${id}`);
+}
+
+// Sprawdza, czy wartość mieści się w skali ocen 1-5
+function isValidRating(rating) {
+  return Number.isInteger(rating) && rating >= 1 && rating <= 5;
 }
 
 // Wczytuje dokument pozycji; gdy go jeszcze nie ma, zwraca pusty obiekt
@@ -29,7 +41,23 @@ async function getPersonalData(id, mediaType) {
 // Starsze oceny z dawnej skali 1-10, które nie mieszczą się w 1-5, traktujemy jak brak oceny.
 async function getRating(id, mediaType) {
   const rating = (await getPersonalData(id, mediaType)).rating;
-  return Number.isInteger(rating) && rating >= 1 && rating <= 5 ? rating : null;
+  return isValidRating(rating) ? rating : null;
+}
+
+// Zwraca wszystkie oceny użytkownika jako obiekt {"movie_123": 4, "tv_45": 5, ...}.
+// Klucz ma taki sam kształt jak nazwa dokumentu: rodzaj_numer.
+async function listRatings() {
+  const snapshot = await getDocs(
+    collection(window.mfFirebase.db, "users", getCurrentUser().uid, "personal")
+  );
+  const ratings = {};
+  snapshot.forEach((entry) => {
+    const rating = entry.data().rating;
+    if (isValidRating(rating)) {
+      ratings[entry.id] = rating;
+    }
+  });
+  return ratings;
 }
 
 // Zwraca własną notatkę albo pusty tekst
@@ -40,7 +68,7 @@ async function getNote(id, mediaType) {
 // Zapisuje ocenę. Opcja merge zachowuje inne pola dokumentu (np. przyszłe notatki).
 // Zapisujemy też tytuł i plakat, żeby listy nie musiały pytać TMDb o każdą pozycję.
 async function setRating(item, mediaType, rating) {
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+  if (!isValidRating(rating)) {
     throw new Error("Ocena musi być liczbą od 1 do 5.");
   }
   await setDoc(
@@ -84,4 +112,4 @@ async function clearRating(id, mediaType) {
 }
 
 // Udostępniamy funkcje skryptom, które nie są modułami (np. details.js)
-window.mfPersonal = { getRating, setRating, clearRating, getNote, setNote };
+window.mfPersonal = { getRating, listRatings, setRating, clearRating, getNote, setNote };

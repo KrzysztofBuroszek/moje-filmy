@@ -43,9 +43,22 @@ function createMovieCard(movie) {
   title.className = "karta-tytul";
   title.textContent = movie.title;
 
+  // plakietka z własną oceną, jeśli pozycja została oceniona
+  const myRating = myRatings[`${movie.mediaType}_${movie.id}`];
+  if (myRating) {
+    const badge = document.createElement("span");
+    badge.className = "karta-ocena";
+    badge.textContent = `★ ${myRating}`;
+    poster.appendChild(badge);
+  }
+
   card.append(poster, title);
   return card;
 }
+
+// Własne oceny chęci obejrzenia zalogowanego użytkownika: {"movie_123": 4, ...}.
+// Służą do plakietki na kartach i do sortowania "Moja chęć obejrzenia".
+let myRatings = {};
 
 // Pozycje z ostatniego pobrania. Trzymamy je, żeby filtrowanie i sortowanie
 // nie wymagały ponownego zapytania do TMDb.
@@ -63,7 +76,28 @@ const SORTERS = {
   rating: (a, b) => b.rating - a.rating,
   // daty mają zapis RRRR-MM-DD, więc porównanie tekstu działa jak porównanie dat; puste idą na koniec
   date: (a, b) => b.date.localeCompare(a.date),
+  // pozycje bez oceny idą na koniec, a równe oceny układamy według popularności
+  mine: (a, b) => (myRatingOf(b) - myRatingOf(a)) || (b.popularity - a.popularity),
 };
+
+// Własna ocena pozycji albo 0, gdy jej nie ma
+function myRatingOf(item) {
+  return myRatings[`${item.mediaType}_${item.id}`] || 0;
+}
+
+// Wczytuje własne oceny z konta. To dodatek, więc błąd nie psuje listy (jest po prostu bez ocen).
+async function loadMyRatings() {
+  const loggedIn = window.mfFirebase && window.mfFirebase.auth.currentUser;
+  if (!window.mfPersonal || !loggedIn) {
+    myRatings = {};
+    return;
+  }
+  try {
+    myRatings = await window.mfPersonal.listRatings();
+  } catch (error) {
+    // zostają poprzednie oceny albo ich brak
+  }
+}
 
 // Wybiera pozycje według rodzaju i układa je według sortowania, potem pokazuje w siatce
 function renderList() {
@@ -163,9 +197,13 @@ listsTab.addEventListener("click", (event) => {
 });
 
 // Po zamknięciu szczegółów odświeżamy historię, bo pozycję można było dodać albo cofnąć
-window.addEventListener("mf-szczegoly-zamkniete", () => {
+// Odświeżamy też własne oceny, bo mogły się zmienić na ekranie szczegółów.
+window.addEventListener("mf-szczegoly-zamkniete", async () => {
+  await loadMyRatings();
   if (activeTab === "watched") {
     showWatchedTab();
+  } else if (activeTab === "search" && currentItems.length > 0) {
+    renderList();
   }
 });
 
@@ -176,6 +214,13 @@ window.addEventListener("mf-konto-zmienione", () => {
   }
   searchInput.value = ""; // wpisany tekst też należy do poprzedniej osoby
   refreshRecentSearches(); // historia wyszukiwania jest przypisana do konta
+  myRatings = {}; // oceny też są przypisane do konta
+  loadMyRatings().then(() => {
+    // odświeżamy listę, ale dopiero gdy ma już pozycje (inaczej zniknęłoby "Ładowanie...")
+    if (activeTab === "search" && currentItems.length > 0) {
+      renderList();
+    }
+  });
 });
 
 typeFilter.addEventListener("change", renderList);
