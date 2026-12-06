@@ -1,0 +1,109 @@
+/* Ekran logowania i pasek konta (etap 7) */
+
+/* Ekran logowania zasłania całą aplikację, dopóki nie ma zalogowanego użytkownika */
+.logowanie {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #141414;
+  color: #eee;
+}
+
+/* display:flex nadpisuje atrybut hidden, więc ukrywamy go jawnie */
+.logowanie[hidden] {
+  display: none;
+}
+
+.logowanie-pudelko {
+  width: 100%;
+  max-width: 360px;
+}
+
+.logowanie-pudelko h2 {
+  margin: 0 0 8px;
+  color: #f5a623;
+}
+
+.logowanie-pudelko p {
+  margin: 0 0 16px;
+  color: #bbb;
+}
+
+.logowanie-pudelko label {
+  display: block;
+  margin: 12px 0 4px;
+  font-size: 14px;
+}
+
+/* font-size 16px zapobiega automatycznemu przybliżaniu strony w Safari na iPhonie */
+.logowanie-pudelko input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 0 12px;
+  font-size: 16px;
+  color: #eee;
+  background: #222;
+  border: 1px solid #444;
+  border-radius: 8px;
+}
+
+.logowanie-pudelko button {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.logowanie-pudelko button:disabled {
+  opacity: 0.5;
+}
+
+.przycisk-glowny {
+  color: #141414;
+  background: #f5a623;
+}
+
+.przycisk-dodatkowy {
+  color: #f5a623;
+  background: transparent;
+  border: 1px solid #f5a623 !important;
+}
+
+.logowanie-komunikat {
+  min-height: 1.2em;
+  margin-top: 12px;
+  color: #ff8a80;
+  font-size: 14px;
+}
+
+/* Pasek konta w nagłówku: adres e-mail i przycisk wylogowania */
+.konto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.konto[hidden] {
+  display: none;
+}
+
+.konto button {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 12px;
+  color: #f5a623;
+  background: transparent;
+  border: 1px solid #f5a623;
+  border-radius: 6px;
+}
