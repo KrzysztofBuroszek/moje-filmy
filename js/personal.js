@@ -1,0 +1,58 @@
+// Osobiste dane o pozycji zapisywane w Firestore, osobno dla każdego użytkownika:
+// własna ocena chęci obejrzenia w skali 1-10 (później także notatki).
+// Dane leżą w: users/{id użytkownika}/personal/{rodzaj}_{numer z TMDb}
+// Ładowany jako moduł, po js/firebase.js.
+
+import {
+  doc,
+  getDoc,
+  setDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+// Zwraca odwołanie do dokumentu pozycji albo błąd, gdy nikt nie jest zalogowany
+function getPersonalRef(id, mediaType) {
+  const user = window.mfFirebase.auth.currentUser;
+  if (!user) {
+    throw new Error("Zaloguj się, aby korzystać z ocen.");
+  }
+  return doc(window.mfFirebase.db, "users", user.uid, "personal", `${mediaType}_${id}`);
+}
+
+// Zwraca ocenę chęci obejrzenia (1-10) albo null, gdy jej nie ma
+async function getRating(id, mediaType) {
+  const snapshot = await getDoc(getPersonalRef(id, mediaType));
+  return snapshot.exists() ? (snapshot.data().rating ?? null) : null;
+}
+
+// Zapisuje ocenę. Opcja merge zachowuje inne pola dokumentu (np. przyszłe notatki).
+// Zapisujemy też tytuł i plakat, żeby listy nie musiały pytać TMDb o każdą pozycję.
+async function setRating(item, mediaType, rating) {
+  if (!Number.isInteger(rating) || rating < 1 || rating > 10) {
+    throw new Error("Ocena musi być liczbą od 1 do 10.");
+  }
+  await setDoc(
+    getPersonalRef(item.id, mediaType),
+    {
+      id: item.id,
+      mediaType: mediaType,
+      title: item.title || item.name || "",
+      posterPath: item.poster_path || null,
+      rating: rating,
+      updatedAt: serverTimestamp()
+    },
+    { merge: true }
+  );
+}
+
+// Usuwa ocenę (zostawia resztę dokumentu)
+async function clearRating(id, mediaType) {
+  await setDoc(
+    getPersonalRef(id, mediaType),
+    { rating: null, updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+}
+
+// Udostępniamy funkcje skryptom, które nie są modułami (np. details.js)
+window.mfPersonal = { getRating, setRating, clearRating };

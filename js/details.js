@@ -151,6 +151,81 @@ function createWatchedButton(item, mediaType) {
   return button;
 }
 
+// Własna ocena chęci obejrzenia w skali 1-10, zapisywana na koncie (window.mfPersonal z js/personal.js).
+// Dotknięcie wybranej oceny jeszcze raz usuwa ją.
+function createRatingSection(item, mediaType) {
+  const section = document.createElement("section");
+  section.className = "ocena-wlasna";
+
+  const heading = document.createElement("h3");
+  heading.textContent = "Moja chęć obejrzenia";
+  section.appendChild(heading);
+
+  if (!window.mfPersonal) {
+    section.appendChild(createInfoLine("Oceny są niedostępne. Odśwież stronę."));
+    return section;
+  }
+
+  const hint = createInfoLine("1 = nie chcę, 10 = bardzo chcę. Dotknij ponownie, żeby usunąć ocenę.");
+  const row = document.createElement("div");
+  row.className = "ocena-przyciski";
+
+  const buttons = [];
+  let current = null; // aktualna ocena albo null
+
+  // zaznacza przycisk odpowiadający aktualnej ocenie
+  const refresh = () => {
+    buttons.forEach((button, index) => {
+      const selected = current === index + 1;
+      button.classList.toggle("aktywny", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+  };
+  const setDisabled = (disabled) => buttons.forEach((button) => (button.disabled = disabled));
+
+  for (let value = 1; value <= 10; value++) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "ocena-przycisk";
+    button.textContent = String(value);
+    button.disabled = true; // odblokujemy po wczytaniu zapisanej oceny
+    button.setAttribute("aria-label", `Ocena ${value} z 10`);
+    button.addEventListener("click", async () => {
+      setDisabled(true); // blokada na czas zapisu
+      try {
+        if (current === value) {
+          await window.mfPersonal.clearRating(item.id, mediaType);
+          current = null;
+        } else {
+          await window.mfPersonal.setRating(item, mediaType, value);
+          current = value;
+        }
+        showDetailsMessage("");
+      } catch (error) {
+        showDetailsMessage("Nie udało się zapisać oceny. Sprawdź połączenie i spróbuj ponownie.");
+      }
+      refresh();
+      setDisabled(false);
+    });
+    buttons.push(button);
+    row.appendChild(button);
+  }
+
+  window.mfPersonal
+    .getRating(item.id, mediaType)
+    .then((rating) => {
+      current = rating;
+      refresh();
+      setDisabled(false);
+    })
+    .catch(() => {
+      hint.textContent = "Nie udało się wczytać oceny.";
+    });
+
+  section.append(row, hint);
+  return section;
+}
+
 // Przycisk powrotu do listy
 function createBackButton() {
   const button = document.createElement("button");
@@ -194,6 +269,7 @@ function renderDetails(item, mediaType) {
   wrapper.appendChild(createInfoLine(`Kategoria wiekowa: ${getAgeRating(item)}`));
 
   wrapper.appendChild(createWatchedButton(item, mediaType));
+  wrapper.appendChild(createRatingSection(item, mediaType));
 
   const overview = document.createElement("p");
   overview.textContent = item.overview || "Brak opisu w języku polskim.";
