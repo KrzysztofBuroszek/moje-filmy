@@ -14,7 +14,7 @@
 <body>
   <header class="naglowek">
     <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
-    <h1>Moje filmy <span class="wersja">v0.15.1</span></h1>
+    <h1>Moje filmy <span class="wersja">v0.16.0</span></h1>
     <!-- stan połączenia z Firebase: ⏳ łączenie, ✅ działa, ❌ błąd -->
     <p id="stan-firebase" class="wersja">Firebase ⏳</p>
     <!-- pasek konta: widoczny tylko po zalogowaniu -->
@@ -138,5 +138,7 @@
   <script type="module" src="js/auth.js"></script>
   <!-- historia obejrzanych (Firestore) -->
   <script type="module" src="js/watched.js"></script>
+  <!-- osobiste dane: własna ocena chęci obejrzenia (Firestore) -->
+  <script type="module" src="js/personal.js"></script>
 </body>
 </html>
