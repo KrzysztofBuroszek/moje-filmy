@@ -12,7 +12,7 @@
 <body>
   <header class="naglowek">
     <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
-    <h1>Moje filmy <span class="wersja">v0.8.1</span></h1>
+    <h1>Moje filmy <span class="wersja">v0.9.0</span></h1>
   </header>
 
   <nav class="nawigacja" aria-label="Główna nawigacja">
@@ -28,6 +28,20 @@
     </form>
 
     <h2 id="naglowek-listy">Popularne</h2>
+
+    <!-- Filtr rodzaju i sortowanie działają na już pobranej liście -->
+    <div class="filtry">
+      <select id="filtr-rodzaj" aria-label="Pokaż">
+        <option value="all">Filmy i seriale</option>
+        <option value="movie">Tylko filmy</option>
+        <option value="tv">Tylko seriale</option>
+      </select>
+      <select id="sortowanie" aria-label="Sortuj według">
+        <option value="popularity">Popularność</option>
+        <option value="rating">Ocena widzów</option>
+        <option value="date">Data premiery</option>
+      </select>
+    </div>
     <p id="komunikat" class="komunikat" aria-live="polite" hidden></p>
     <section id="siatka" class="siatka" aria-label="Lista filmów"></section>
   </main>
