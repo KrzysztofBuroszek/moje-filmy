@@ -8,13 +8,19 @@
   <meta name="theme-color" content="#1e1e1e">
   <title>Moje filmy</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/auth.css">
 </head>
 <body>
   <header class="naglowek">
     <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
-    <h1>Moje filmy <span class="wersja">v0.10.1</span></h1>
+    <h1>Moje filmy <span class="wersja">v0.11.0</span></h1>
     <!-- stan połączenia z Firebase: ⏳ łączenie, ✅ działa, ❌ błąd -->
     <p id="stan-firebase" class="wersja">Firebase ⏳</p>
+    <!-- pasek konta: widoczny tylko po zalogowaniu -->
+    <div id="konto" class="konto" hidden>
+      <span id="uzytkownik"></span>
+      <button id="wyloguj" type="button">Wyloguj</button>
+    </div>
   </header>
 
   <nav class="nawigacja" aria-label="Główna nawigacja">
@@ -57,6 +63,24 @@
     </div>
   </section>
 
+  <!-- Ekran logowania: zasłania aplikację, dopóki nikt nie jest zalogowany -->
+  <section id="logowanie" class="logowanie" aria-label="Logowanie">
+    <div class="logowanie-pudelko">
+      <h2>Moje filmy</h2>
+      <p id="logowanie-ladowanie">Sprawdzam logowanie…</p>
+      <form id="formularz-logowania" hidden>
+        <p>Zaloguj się lub załóż konto.</p>
+        <label for="logowanie-email">E-mail</label>
+        <input id="logowanie-email" type="email" autocomplete="username" autocapitalize="none" maxlength="100">
+        <label for="logowanie-haslo">Hasło</label>
+        <input id="logowanie-haslo" type="password" autocomplete="current-password" maxlength="100">
+        <button id="przycisk-zaloguj" type="submit" class="przycisk-glowny">Zaloguj się</button>
+        <button id="przycisk-zaloz" type="button" class="przycisk-dodatkowy">Załóż konto</button>
+        <p id="logowanie-komunikat" class="logowanie-komunikat" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
   <!-- Wskaźnik Firebase: ✅ gdy się uruchomił, ❌ gdy plik się nie wczytał lub minęło 10 s -->
   <script>
     (function () {
@@ -86,5 +110,7 @@
   <script src="js/app.js"></script>
   <!-- Firebase ładujemy jako moduł (moduły i tak startują po wczytaniu strony) -->
   <script type="module" src="js/firebase.js" onerror="mfUstawStanFirebase(false)"></script>
+  <!-- logowanie ładujemy po firebase.js (moduły uruchamiają się w tej kolejności) -->
+  <script type="module" src="js/auth.js"></script>
 </body>
 </html>
