@@ -99,6 +99,59 @@ function createCastSection(item) {
   return section;
 }
 
+// Przycisk "Obejrzane": dodaje pozycję do historii zalogowanego użytkownika albo ją stamtąd usuwa.
+// Funkcje historii (window.mfWatched) pochodzą z js/watched.js.
+function createWatchedButton(item, mediaType) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "przycisk-obejrzane";
+  button.disabled = true;
+  button.textContent = "Sprawdzam...";
+
+  if (!window.mfWatched) {
+    button.textContent = "Historia niedostępna";
+    return button;
+  }
+
+  let watched = false;
+
+  // ustawia napis i wygląd zależnie od tego, czy pozycja jest w historii
+  const refreshLabel = () => {
+    button.textContent = watched ? "✓ Obejrzane (kliknij, by cofnąć)" : "Oznacz jako obejrzane";
+    button.classList.toggle("aktywny", watched);
+  };
+
+  window.mfWatched
+    .isWatched(item.id, mediaType)
+    .then((result) => {
+      watched = result;
+      refreshLabel();
+      button.disabled = false;
+    })
+    .catch(() => {
+      button.textContent = "Nie udało się sprawdzić historii";
+    });
+
+  button.addEventListener("click", async () => {
+    button.disabled = true; // blokada na czas zapisu, żeby nie kliknąć dwa razy
+    try {
+      if (watched) {
+        await window.mfWatched.unmarkWatched(item.id, mediaType);
+      } else {
+        await window.mfWatched.markWatched(item, mediaType);
+      }
+      watched = !watched;
+      showDetailsMessage("");
+    } catch (error) {
+      showDetailsMessage("Nie udało się zapisać. Sprawdź połączenie i spróbuj ponownie.");
+    }
+    refreshLabel();
+    button.disabled = false;
+  });
+
+  return button;
+}
+
 // Buduje zawartość ekranu szczegółów. Używamy textContent, żeby dane z zewnątrz nie mogły wstrzyknąć kodu.
 function renderDetails(item, mediaType) {
   const wrapper = document.createDocumentFragment();
@@ -127,6 +180,8 @@ function renderDetails(item, mediaType) {
   }
 
   wrapper.appendChild(createInfoLine(`Kategoria wiekowa: ${getAgeRating(item)}`));
+
+  wrapper.appendChild(createWatchedButton(item, mediaType));
 
   const overview = document.createElement("p");
   overview.textContent = item.overview || "Brak opisu w języku polskim.";
