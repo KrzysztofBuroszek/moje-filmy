@@ -230,6 +230,8 @@ main h2 {
 }
 
 .zamknij {
+  display: block;
+  width: 100%;
   min-height: 48px;
   padding: 0 16px;
   margin-bottom: var(--odstep);

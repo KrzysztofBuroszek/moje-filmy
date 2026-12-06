@@ -50,7 +50,7 @@
   cursor: pointer;
 }
 
-/* Własna ocena chęci obejrzenia: dziesięć przycisków w dwóch rzędach po pięć */
+/* Własna ocena chęci obejrzenia: pięć przycisków w jednym rzędzie */
 .ocena-wlasna {
   margin: 16px 0;
 }
