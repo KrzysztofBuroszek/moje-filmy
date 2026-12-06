@@ -1,0 +1,25 @@
+/* Funkcje osobiste: historia obejrzanych (później także oceny i notatki) */
+
+.przycisk-obejrzane {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 16px 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #f5a623;
+  background: transparent;
+  border: 1px solid #f5a623;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* po oznaczeniu jako obejrzane przycisk jest wypełniony */
+.przycisk-obejrzane.aktywny {
+  color: #141414;
+  background: #f5a623;
+}
+
+.przycisk-obejrzane:disabled {
+  opacity: 0.5;
+}
