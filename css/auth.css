@@ -85,8 +85,24 @@
   font-size: 14px;
 }
 
-/* Pasek konta w nagłówku: adres e-mail i przycisk wylogowania */
+/* komunikat o powodzeniu (np. wysłano e-mail, hasło zmienione) jest zielony zamiast czerwonego */
+.logowanie-komunikat.udany {
+  color: #9ccc65;
+}
+
+/* mały przycisk w formie linku, np. „Nie pamiętam hasła” */
+.logowanie-pudelko .przycisk-link {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 400;
+  color: #bbb;
+  text-decoration: underline;
+  background: transparent;
+}
+
+/* Pasek konta w nagłówku: adres e-mail i przyciski konta */
 .konto {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 8px;
