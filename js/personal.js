@@ -1,5 +1,5 @@
 // Osobiste dane o pozycji zapisywane w Firestore, osobno dla każdego użytkownika:
-// własna ocena chęci obejrzenia w skali 1-10 i własna notatka.
+// własna ocena chęci obejrzenia w skali 1-5 i własna notatka.
 // Dane leżą w: users/{id użytkownika}/personal/{rodzaj}_{numer z TMDb}
 // Ładowany jako moduł, po js/firebase.js.
 
@@ -25,9 +25,11 @@ async function getPersonalData(id, mediaType) {
   return snapshot.exists() ? snapshot.data() : {};
 }
 
-// Zwraca ocenę chęci obejrzenia (1-10) albo null, gdy jej nie ma
+// Zwraca ocenę chęci obejrzenia (1-5) albo null, gdy jej nie ma.
+// Starsze oceny z dawnej skali 1-10, które nie mieszczą się w 1-5, traktujemy jak brak oceny.
 async function getRating(id, mediaType) {
-  return (await getPersonalData(id, mediaType)).rating ?? null;
+  const rating = (await getPersonalData(id, mediaType)).rating;
+  return Number.isInteger(rating) && rating >= 1 && rating <= 5 ? rating : null;
 }
 
 // Zwraca własną notatkę albo pusty tekst
@@ -38,8 +40,8 @@ async function getNote(id, mediaType) {
 // Zapisuje ocenę. Opcja merge zachowuje inne pola dokumentu (np. przyszłe notatki).
 // Zapisujemy też tytuł i plakat, żeby listy nie musiały pytać TMDb o każdą pozycję.
 async function setRating(item, mediaType, rating) {
-  if (!Number.isInteger(rating) || rating < 1 || rating > 10) {
-    throw new Error("Ocena musi być liczbą od 1 do 10.");
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw new Error("Ocena musi być liczbą od 1 do 5.");
   }
   await setDoc(
     getPersonalRef(item.id, mediaType),

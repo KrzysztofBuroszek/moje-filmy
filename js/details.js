@@ -151,7 +151,7 @@ function createWatchedButton(item, mediaType) {
   return button;
 }
 
-// Własna ocena chęci obejrzenia w skali 1-10, zapisywana na koncie (window.mfPersonal z js/personal.js).
+// Własna ocena chęci obejrzenia w skali 1-5, zapisywana na koncie (window.mfPersonal z js/personal.js).
 // Dotknięcie wybranej oceny jeszcze raz usuwa ją.
 function createRatingSection(item, mediaType) {
   const section = document.createElement("section");
@@ -166,7 +166,7 @@ function createRatingSection(item, mediaType) {
     return section;
   }
 
-  const hint = createInfoLine("1 = nie chcę, 10 = bardzo chcę. Dotknij ponownie, żeby usunąć ocenę.");
+  const hint = createInfoLine("1 = nie chcę, 5 = bardzo chcę. Dotknij ponownie, żeby usunąć ocenę.");
   const row = document.createElement("div");
   row.className = "ocena-przyciski";
 
@@ -183,13 +183,13 @@ function createRatingSection(item, mediaType) {
   };
   const setDisabled = (disabled) => buttons.forEach((button) => (button.disabled = disabled));
 
-  for (let value = 1; value <= 10; value++) {
+  for (let value = 1; value <= 5; value++) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "ocena-przycisk";
     button.textContent = String(value);
     button.disabled = true; // odblokujemy po wczytaniu zapisanej oceny
-    button.setAttribute("aria-label", `Ocena ${value} z 10`);
+    button.setAttribute("aria-label", `Ocena ${value} z 5`);
     button.addEventListener("click", async () => {
       setDisabled(true); // blokada na czas zapisu
       try {
