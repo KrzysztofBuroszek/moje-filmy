@@ -3,7 +3,6 @@
 const detailsElement = document.getElementById("szczegoly");
 const detailsContentElement = document.getElementById("szczegoly-tresc");
 const detailsMessageElement = document.getElementById("szczegoly-komunikat");
-const closeButton = document.getElementById("zamknij");
 
 // Kraje sprawdzane w kolejności, gdy brakuje kategorii wiekowej dla Polski (najbliższe nam rynki)
 const FALLBACK_COUNTRIES = ["DE", "CZ", "SK", "GB", "US"];
@@ -152,6 +151,16 @@ function createWatchedButton(item, mediaType) {
   return button;
 }
 
+// Przycisk powrotu do listy
+function createBackButton() {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "zamknij";
+  button.textContent = "← Wróć";
+  button.addEventListener("click", closeDetails);
+  return button;
+}
+
 // Buduje zawartość ekranu szczegółów. Używamy textContent, żeby dane z zewnątrz nie mogły wstrzyknąć kodu.
 function renderDetails(item, mediaType) {
   const wrapper = document.createDocumentFragment();
@@ -164,6 +173,9 @@ function renderDetails(item, mediaType) {
     img.alt = `Plakat: ${title}`;
     wrapper.appendChild(img);
   }
+
+  // przycisk powrotu leży pod plakatem (a gdy plakatu brak, na samej górze)
+  wrapper.appendChild(createBackButton());
 
   const heading = document.createElement("h2");
   heading.textContent = title;
@@ -194,7 +206,8 @@ function renderDetails(item, mediaType) {
 // Otwiera ekran szczegółów i pobiera dane pozycji o podanym numerze i rodzaju
 async function openDetails(id, mediaType) {
   detailsElement.hidden = false;
-  detailsContentElement.replaceChildren();
+  // przycisk powrotu jest od razu, także na czas ładowania i przy błędzie
+  detailsContentElement.replaceChildren(createBackButton());
   showDetailsMessage("Ładowanie...");
   try {
     const item = await fetchDetails(id, mediaType);
@@ -207,9 +220,10 @@ async function openDetails(id, mediaType) {
 
 function closeDetails() {
   detailsElement.hidden = true;
+  // sygnał dla widoku głównego, np. żeby odświeżył listę obejrzanych
+  window.dispatchEvent(new Event("mf-szczegoly-zamkniete"));
 }
 
-closeButton.addEventListener("click", closeDetails);
 // klawisz Escape też zamyka szczegóły (przydatne na komputerze)
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {

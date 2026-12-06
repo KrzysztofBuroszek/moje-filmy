@@ -3,8 +3,10 @@
 // Ładowany jako moduł, po js/firebase.js i js/auth.js.
 
 import {
+  collection,
   doc,
   getDoc,
+  getDocs,
   setDoc,
   deleteDoc,
   serverTimestamp
@@ -44,5 +46,24 @@ async function unmarkWatched(id, mediaType) {
   await deleteDoc(getWatchedRef(id, mediaType));
 }
 
+// Zwraca całą historię zalogowanego użytkownika, od ostatnio obejrzanych.
+// Kształt pozycji jest taki sam jak z wyszukiwania, więc pasuje do kart na liście.
+async function listWatched() {
+  const user = window.mfFirebase.auth.currentUser;
+  if (!user) {
+    throw new Error("Zaloguj się, aby zobaczyć historię.");
+  }
+  const snapshot = await getDocs(collection(window.mfFirebase.db, "users", user.uid, "watched"));
+  return snapshot.docs
+    .map((entry) => entry.data())
+    .sort((a, b) => (b.watchedAt?.seconds ?? 0) - (a.watchedAt?.seconds ?? 0))
+    .map((entry) => ({
+      id: entry.id,
+      mediaType: entry.mediaType,
+      title: entry.title,
+      poster_path: entry.posterPath
+    }));
+}
+
 // Udostępniamy funkcje skryptom, które nie są modułami (np. details.js)
-window.mfWatched = { isWatched, markWatched, unmarkWatched };
+window.mfWatched = { isWatched, markWatched, unmarkWatched, listWatched };

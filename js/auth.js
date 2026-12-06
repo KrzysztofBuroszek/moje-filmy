@@ -107,6 +107,8 @@ function start() {
       paskiKonta.hidden = true;
       napisUzytkownik.textContent = "";
     }
+    // Informujemy resztę aplikacji, że zmieniło się konto (np. żeby nie zostały dane poprzedniej osoby)
+    window.dispatchEvent(new Event("mf-konto-zmienione"));
   });
 }
 

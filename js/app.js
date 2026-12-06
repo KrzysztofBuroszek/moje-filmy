@@ -1,4 +1,4 @@
-// Widok główny: pokazuje popularne filmy albo wyniki wyszukiwania w siatce kart.
+// Widok główny: popularne filmy, wyniki wyszukiwania i zakładka z historią obejrzanych.
 
 const gridElement = document.getElementById("siatka");
 const messageElement = document.getElementById("komunikat");
@@ -7,6 +7,9 @@ const searchForm = document.getElementById("formularz-szukania");
 const searchInput = document.getElementById("pole-szukania");
 const typeFilter = document.getElementById("filtr-rodzaj");
 const sortSelect = document.getElementById("sortowanie");
+const filtersElement = document.getElementById("pasek-filtrow");
+const searchTab = document.getElementById("zakladka-szukaj");
+const watchedTab = document.getElementById("zakladka-obejrzane");
 
 // Pokazuje komunikat dla użytkownika (ładowanie, błąd, brak wyników)
 function showMessage(text) {
@@ -46,6 +49,12 @@ function createMovieCard(movie) {
 // nie wymagały ponownego zapytania do TMDb.
 let currentItems = [];
 
+// Nagłówek widoku wyszukiwania, żeby wrócić do niego po zakładce Obejrzane
+let searchHeading = "Popularne";
+
+// Aktywna zakładka: "search" albo "watched"
+let activeTab = "search";
+
 // Funkcje porównujące dla każdego sposobu sortowania (od największej wartości)
 const SORTERS = {
   popularity: (a, b) => b.popularity - a.popularity,
@@ -56,6 +65,10 @@ const SORTERS = {
 
 // Wybiera pozycje według rodzaju i układa je według sortowania, potem pokazuje w siatce
 function renderList() {
+  // spóźniona odpowiedź z TMDb nie może nadpisać zakładki Obejrzane
+  if (activeTab !== "search") {
+    return;
+  }
   const type = typeFilter.value;
   const visible = currentItems
     .filter((item) => type === "all" || item.mediaType === type)
@@ -68,6 +81,7 @@ function renderList() {
 // Pokazuje listę filmów w siatce pod podanym nagłówkiem.
 // loadMovies to funkcja, która pobiera filmy (popularne albo z wyszukiwania).
 async function showMovies(heading, loadMovies) {
+  searchHeading = heading;
   headingElement.textContent = heading;
   showMessage("Ładowanie...");
   try {
@@ -75,10 +89,74 @@ async function showMovies(heading, loadMovies) {
     renderList();
   } catch (error) {
     currentItems = [];
-    gridElement.replaceChildren();
-    showMessage(error.message);
+    if (activeTab === "search") {
+      gridElement.replaceChildren();
+      showMessage(error.message);
+    }
   }
 }
+
+// Przełącza zakładkę: podświetla ją i pokazuje albo chowa wyszukiwarkę z filtrami
+function setActiveTab(tab) {
+  activeTab = tab;
+  searchTab.classList.toggle("aktywna", tab === "search");
+  watchedTab.classList.toggle("aktywna", tab === "watched");
+  searchForm.hidden = tab !== "search";
+  filtersElement.hidden = tab !== "search";
+}
+
+// Zakładka Szukaj: wraca do ostatniej listy (popularne albo wyniki wyszukiwania)
+function showSearchTab() {
+  setActiveTab("search");
+  headingElement.textContent = searchHeading;
+  renderList();
+}
+
+// Zakładka Obejrzane: historia zalogowanego użytkownika, od ostatnio obejrzanych
+async function showWatchedTab() {
+  setActiveTab("watched");
+  headingElement.textContent = "Obejrzane";
+  gridElement.replaceChildren();
+
+  if (!window.mfWatched) {
+    showMessage("Historia jest niedostępna. Odśwież stronę.");
+    return;
+  }
+  showMessage("Ładowanie...");
+  try {
+    const items = await window.mfWatched.listWatched();
+    if (activeTab !== "watched") {
+      return; // w międzyczasie przeszliśmy do innej zakładki
+    }
+    gridElement.replaceChildren(...items.map(createMovieCard));
+    showMessage(items.length ? "" : "Nie masz jeszcze obejrzanych pozycji.");
+  } catch (error) {
+    showMessage("Nie udało się wczytać historii. Spróbuj ponownie.");
+  }
+}
+
+searchTab.addEventListener("click", (event) => {
+  event.preventDefault(); // to linki z href="#", więc bez tego strona skoczyłaby na górę
+  showSearchTab();
+});
+watchedTab.addEventListener("click", (event) => {
+  event.preventDefault();
+  showWatchedTab();
+});
+
+// Po zamknięciu szczegółów odświeżamy historię, bo pozycję można było dodać albo cofnąć
+window.addEventListener("mf-szczegoly-zamkniete", () => {
+  if (activeTab === "watched") {
+    showWatchedTab();
+  }
+});
+
+// Po zalogowaniu lub wylogowaniu wracamy do wyszukiwania, żeby nie zostały dane poprzedniej osoby
+window.addEventListener("mf-konto-zmienione", () => {
+  if (activeTab !== "search") {
+    showSearchTab();
+  }
+});
 
 typeFilter.addEventListener("change", renderList);
 sortSelect.addEventListener("change", renderList);
