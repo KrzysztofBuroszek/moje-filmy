@@ -164,6 +164,27 @@ main h2 {
   border-radius: var(--zaokraglenie);
 }
 
+/* ---------- Filtr i sortowanie ---------- */
+
+.filtry {
+  display: flex;
+  gap: 8px;
+  margin-bottom: var(--odstep);
+}
+
+.filtry select {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 8px;
+  /* 16 px zapobiega automatycznemu przybliżaniu strony w Safari na iPhonie */
+  font-size: 1rem;
+  color: var(--kolor-tekstu);
+  background: var(--kolor-powierzchni);
+  border: 1px solid #444;
+  border-radius: var(--zaokraglenie);
+}
+
 .karta-plakat img {
   width: 100%;
   height: 100%;
