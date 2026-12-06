@@ -14,7 +14,7 @@
 <body>
   <header class="naglowek">
     <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
-    <h1>Moje filmy <span class="wersja">v0.12.0</span></h1>
+    <h1>Moje filmy <span class="wersja">v0.13.0</span></h1>
     <!-- stan połączenia z Firebase: ⏳ łączenie, ✅ działa, ❌ błąd -->
     <p id="stan-firebase" class="wersja">Firebase ⏳</p>
     <!-- pasek konta: widoczny tylko po zalogowaniu -->
@@ -25,9 +25,9 @@
   </header>
 
   <nav class="nawigacja" aria-label="Główna nawigacja">
-    <a href="#" class="aktywna">Szukaj</a>
-    <a href="#">Moje listy</a>
-    <a href="#">Obejrzane</a>
+    <a href="#" id="zakladka-szukaj" class="aktywna">Szukaj</a>
+    <a href="#" id="zakladka-listy">Moje listy</a>
+    <a href="#" id="zakladka-obejrzane">Obejrzane</a>
   </nav>
 
   <main>
@@ -39,7 +39,7 @@
     <h2 id="naglowek-listy">Popularne</h2>
 
     <!-- Filtr rodzaju i sortowanie działają na już pobranej liście -->
-    <div class="filtry">
+    <div id="pasek-filtrow" class="filtry">
       <select id="filtr-rodzaj" aria-label="Pokaż">
         <option value="all">Filmy i seriale</option>
         <option value="movie">Tylko filmy</option>
@@ -58,7 +58,6 @@
   <!-- Ekran szczegółów filmu, nakłada się na listę -->
   <section id="szczegoly" class="szczegoly" aria-label="Szczegóły filmu" hidden>
     <div class="szczegoly-wnetrze">
-      <button id="zamknij" type="button" class="zamknij">← Wróć</button>
       <p id="szczegoly-komunikat" class="komunikat" aria-live="polite" hidden></p>
       <div id="szczegoly-tresc"></div>
     </div>
