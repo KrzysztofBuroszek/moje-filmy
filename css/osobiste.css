@@ -80,3 +80,44 @@
 .ocena-przycisk:disabled {
   opacity: 0.5;
 }
+
+/* Własna notatka: pole tekstowe i przycisk zapisu */
+.notatka {
+  margin: 16px 0;
+}
+
+/* font-size 16px zapobiega automatycznemu przybliżaniu strony w Safari na iPhonie */
+.notatka-pole {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 96px;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 16px;
+  color: #eee;
+  background: #222;
+  border: 1px solid #444;
+  border-radius: 8px;
+  resize: vertical;
+}
+
+.notatka-pole:disabled {
+  opacity: 0.5;
+}
+
+.przycisk-notatki {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #f5a623;
+  background: transparent;
+  border: 1px solid #f5a623;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.przycisk-notatki:disabled {
+  opacity: 0.5;
+}
