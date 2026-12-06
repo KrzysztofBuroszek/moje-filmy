@@ -1,14 +1,19 @@
-// Logowanie użytkowników przez Firebase Authentication (e-mail i hasło).
+// Logowanie użytkowników przez Firebase Authentication (e-mail i hasło):
+// logowanie, zakładanie konta, wylogowanie, przypomnienie i zmiana hasła.
 // Ładowany jako moduł, po js/firebase.js.
 
 import {
   onAuthStateChanged,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  signOut
+  signOut,
+  sendPasswordResetEmail,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  updatePassword
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
-// Elementy strony
+// Elementy strony: ekran logowania
 const ekranLogowania = document.getElementById("logowanie");
 const napisLadowanie = document.getElementById("logowanie-ladowanie");
 const formularz = document.getElementById("formularz-logowania");
@@ -16,10 +21,30 @@ const poleEmail = document.getElementById("logowanie-email");
 const poleHaslo = document.getElementById("logowanie-haslo");
 const przyciskZaloguj = document.getElementById("przycisk-zaloguj");
 const przyciskZaloz = document.getElementById("przycisk-zaloz");
+const przyciskZapomnialem = document.getElementById("przycisk-zapomnialem");
 const komunikat = document.getElementById("logowanie-komunikat");
+
+// Elementy strony: pasek konta w nagłówku
 const paskiKonta = document.getElementById("konto");
 const napisUzytkownik = document.getElementById("uzytkownik");
+const przyciskZmienHaslo = document.getElementById("zmien-haslo");
 const przyciskWyloguj = document.getElementById("wyloguj");
+
+// Elementy strony: ekran zmiany hasła
+const panelHasla = document.getElementById("zmiana-hasla");
+const formularzHasla = document.getElementById("formularz-zmiany-hasla");
+const poleHasloObecne = document.getElementById("haslo-obecne");
+const poleHasloNowe = document.getElementById("haslo-nowe");
+const poleHasloPowtorz = document.getElementById("haslo-nowe-powtorz");
+const przyciskZapiszHaslo = document.getElementById("przycisk-zapisz-haslo");
+const przyciskZamknijHaslo = document.getElementById("przycisk-zamknij-haslo");
+const komunikatHasla = document.getElementById("zmiana-hasla-komunikat");
+
+// Pokazuje komunikat: domyślnie jako błąd (czerwony), a z udany=true jako powodzenie (zielony)
+function ustawKomunikat(element, tekst, udany) {
+  element.textContent = tekst;
+  element.classList.toggle("udany", Boolean(udany));
+}
 
 // Zamiana kodów błędów Firebase na zrozumiałe komunikaty
 function opiszBlad(blad) {
@@ -43,10 +68,11 @@ function opiszBlad(blad) {
   }
 }
 
-// Blokuje przyciski na czas zapytania, żeby nie wysłać go dwa razy
+// Blokuje przyciski logowania na czas zapytania, żeby nie wysłać go dwa razy
 function ustawZajety(zajety) {
   przyciskZaloguj.disabled = zajety;
   przyciskZaloz.disabled = zajety;
+  przyciskZapomnialem.disabled = zajety;
 }
 
 // Odczytuje i sprawdza dane z formularza; zwraca null, gdy są błędne
@@ -54,7 +80,7 @@ function pobierzDane() {
   const email = poleEmail.value.trim();
   const haslo = poleHaslo.value;
   if (!email || !haslo) {
-    komunikat.textContent = "Wpisz e-mail i hasło.";
+    ustawKomunikat(komunikat, "Wpisz e-mail i hasło.");
     return null;
   }
   return { email: email, haslo: haslo };
@@ -62,7 +88,7 @@ function pobierzDane() {
 
 // Wspólna obsługa logowania i zakładania konta
 async function wykonaj(akcja) {
-  komunikat.textContent = "";
+  ustawKomunikat(komunikat, "");
   const dane = pobierzDane();
   if (!dane) return;
   ustawZajety(true);
@@ -70,9 +96,74 @@ async function wykonaj(akcja) {
     await akcja(window.mfFirebase.auth, dane.email, dane.haslo);
     poleHaslo.value = "";
   } catch (blad) {
-    komunikat.textContent = opiszBlad(blad);
+    ustawKomunikat(komunikat, opiszBlad(blad));
   } finally {
     ustawZajety(false);
+  }
+}
+
+// "Nie pamiętam hasła": Firebase wysyła na podany adres e-mail link do ustawienia nowego hasła
+async function wyslijLinkResetu() {
+  ustawKomunikat(komunikat, "");
+  const email = poleEmail.value.trim();
+  if (!email) {
+    ustawKomunikat(komunikat, "Wpisz swój e-mail, a potem kliknij „Nie pamiętam hasła”.");
+    return;
+  }
+  ustawZajety(true);
+  try {
+    await sendPasswordResetEmail(window.mfFirebase.auth, email);
+    ustawKomunikat(komunikat, "Jeśli konto istnieje, wysłaliśmy e-mail z linkiem do nowego hasła. Sprawdź też folder ze spamem.", true);
+  } catch (blad) {
+    ustawKomunikat(komunikat, opiszBlad(blad));
+  } finally {
+    ustawZajety(false);
+  }
+}
+
+// Czyści pola i komunikat ekranu zmiany hasła
+function wyczyscPanelHasla() {
+  formularzHasla.reset();
+  ustawKomunikat(komunikatHasla, "");
+}
+
+// Zmiana hasła zalogowanego użytkownika. Firebase wymaga świeżego potwierdzenia obecnym hasłem.
+async function zmienHaslo() {
+  const uzytkownik = window.mfFirebase.auth.currentUser;
+  const obecne = poleHasloObecne.value;
+  const nowe = poleHasloNowe.value;
+  ustawKomunikat(komunikatHasla, "");
+
+  if (!uzytkownik) return;
+  if (!obecne || !nowe || !poleHasloPowtorz.value) {
+    ustawKomunikat(komunikatHasla, "Wypełnij wszystkie pola.");
+    return;
+  }
+  if (nowe.length < 6) {
+    ustawKomunikat(komunikatHasla, "Nowe hasło musi mieć co najmniej 6 znaków.");
+    return;
+  }
+  if (nowe !== poleHasloPowtorz.value) {
+    ustawKomunikat(komunikatHasla, "Nowe hasła nie są takie same.");
+    return;
+  }
+  if (nowe === obecne) {
+    ustawKomunikat(komunikatHasla, "Nowe hasło musi się różnić od obecnego.");
+    return;
+  }
+
+  przyciskZapiszHaslo.disabled = true;
+  try {
+    const dane = EmailAuthProvider.credential(uzytkownik.email, obecne);
+    await reauthenticateWithCredential(uzytkownik, dane);
+    await updatePassword(uzytkownik, nowe);
+    formularzHasla.reset();
+    ustawKomunikat(komunikatHasla, "Hasło zostało zmienione.", true);
+  } catch (blad) {
+    const zleObecneHaslo = blad.code === "auth/invalid-credential" || blad.code === "auth/wrong-password";
+    ustawKomunikat(komunikatHasla, zleObecneHaslo ? "Obecne hasło jest błędne." : opiszBlad(blad));
+  } finally {
+    przyciskZapiszHaslo.disabled = false;
   }
 }
 
@@ -90,17 +181,34 @@ function start() {
   przyciskZaloz.addEventListener("click", function () {
     wykonaj(createUserWithEmailAndPassword);
   });
+  przyciskZapomnialem.addEventListener("click", wyslijLinkResetu);
   przyciskWyloguj.addEventListener("click", function () {
     signOut(window.mfFirebase.auth);
+  });
+
+  przyciskZmienHaslo.addEventListener("click", function () {
+    wyczyscPanelHasla();
+    panelHasla.hidden = false;
+  });
+  przyciskZamknijHaslo.addEventListener("click", function () {
+    panelHasla.hidden = true;
+    wyczyscPanelHasla();
+  });
+  formularzHasla.addEventListener("submit", function (zdarzenie) {
+    zdarzenie.preventDefault();
+    zmienHaslo();
   });
 
   // Reaguje na każdą zmianę: zalogowanie, wylogowanie, powrót na stronę
   onAuthStateChanged(window.mfFirebase.auth, function (uzytkownik) {
     napisLadowanie.hidden = true;
+    panelHasla.hidden = true;
+    wyczyscPanelHasla();
     if (uzytkownik) {
       ekranLogowania.hidden = true;
       paskiKonta.hidden = false;
       napisUzytkownik.textContent = uzytkownik.email;
+      ustawKomunikat(komunikat, "");
     } else {
       ekranLogowania.hidden = false;
       formularz.hidden = false;

@@ -12,7 +12,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // Tyle ostatnich wyszukiwań pokazujemy; starsze są usuwane z bazy
-const MAX_SHOWN = 10;
+const MAX_SHOWN = 3;
 
 // Zwraca identyfikator zalogowanego użytkownika albo zgłasza błąd
 function getUserId() {
