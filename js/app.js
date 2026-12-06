@@ -10,6 +10,7 @@ const sortSelect = document.getElementById("sortowanie");
 const filtersElement = document.getElementById("pasek-filtrow");
 const searchTab = document.getElementById("zakladka-szukaj");
 const watchedTab = document.getElementById("zakladka-obejrzane");
+const recentElement = document.getElementById("ostatnie-wyszukiwania");
 
 // Pokazuje komunikat dla użytkownika (ładowanie, błąd, brak wyników)
 function showMessage(text) {
@@ -103,6 +104,8 @@ function setActiveTab(tab) {
   watchedTab.classList.toggle("aktywna", tab === "watched");
   searchForm.hidden = tab !== "search";
   filtersElement.hidden = tab !== "search";
+  // ostatnie wyszukiwania pokazujemy tylko w zakładce Szukaj i tylko gdy coś w nich jest
+  recentElement.hidden = tab !== "search" || recentElement.childElementCount === 0;
 }
 
 // Zakładka Szukaj: wraca do ostatniej listy (popularne albo wyniki wyszukiwania)
@@ -156,22 +159,72 @@ window.addEventListener("mf-konto-zmienione", () => {
   if (activeTab !== "search") {
     showSearchTab();
   }
+  searchInput.value = ""; // wpisany tekst też należy do poprzedniej osoby
+  refreshRecentSearches(); // historia wyszukiwania jest przypisana do konta
 });
 
 typeFilter.addEventListener("change", renderList);
 sortSelect.addEventListener("change", renderList);
 
-// Obsługa formularza wyszukiwania
-searchForm.addEventListener("submit", (event) => {
-  event.preventDefault(); // bez tego strona przeładowałaby się po wysłaniu
-  // przycinamy spacje i ograniczamy długość wpisanego tekstu
-  const title = searchInput.value.trim().slice(0, 100);
-
+// Uruchamia wyszukiwanie tytułu (puste pole oznacza powrót do popularnych)
+function startSearch(title) {
   if (!title) {
     showMovies("Popularne", fetchPopularMovies);
     return;
   }
   showMovies(`Wyniki dla: ${title}`, () => searchTitles(title));
+  saveSearch(title);
+}
+
+// Zapisuje wyszukiwanie w historii konta. To dodatek, więc błąd nie może psuć wyszukiwania.
+async function saveSearch(title) {
+  if (!window.mfSearches) {
+    return;
+  }
+  try {
+    await window.mfSearches.save(title);
+    await refreshRecentSearches();
+  } catch (error) {
+    // celowo pomijamy: brak historii nie przeszkadza w korzystaniu z aplikacji
+  }
+}
+
+// Pokazuje pod polem szukania ostatnie wyszukiwania jako przyciski
+async function refreshRecentSearches() {
+  recentElement.replaceChildren();
+  const loggedIn = window.mfFirebase && window.mfFirebase.auth.currentUser;
+
+  if (window.mfSearches && loggedIn) {
+    try {
+      const titles = await window.mfSearches.list();
+      if (titles.length > 0) {
+        const label = document.createElement("span");
+        label.textContent = "Ostatnie:";
+        const buttons = titles.map((title) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "chip-szukania";
+          button.textContent = title; // textContent, bo tytuł pochodzi od użytkownika
+          button.addEventListener("click", () => {
+            searchInput.value = title;
+            startSearch(title);
+          });
+          return button;
+        });
+        recentElement.replaceChildren(label, ...buttons);
+      }
+    } catch (error) {
+      // bez historii aplikacja działa normalnie
+    }
+  }
+  recentElement.hidden = activeTab !== "search" || recentElement.childElementCount === 0;
+}
+
+// Obsługa formularza wyszukiwania
+searchForm.addEventListener("submit", (event) => {
+  event.preventDefault(); // bez tego strona przeładowałaby się po wysłaniu
+  // przycinamy spacje i ograniczamy długość wpisanego tekstu
+  startSearch(searchInput.value.trim().slice(0, 100));
 });
 
 showMovies("Popularne", fetchPopularMovies);
