@@ -12,9 +12,9 @@
 <body>
   <header class="naglowek">
     <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
-    <h1>Moje filmy <span class="wersja">v0.10.0</span></h1>
-    <!-- TYMCZASOWE: test połączenia z Firebase, usuniemy w następnym kroku -->
-    <p id="test-firebase" class="wersja">Firebase: łączenie…</p>
+    <h1>Moje filmy <span class="wersja">v0.10.1</span></h1>
+    <!-- stan połączenia z Firebase: ⏳ łączenie, ✅ działa, ❌ błąd -->
+    <p id="stan-firebase" class="wersja">Firebase ⏳</p>
   </header>
 
   <nav class="nawigacja" aria-label="Główna nawigacja">
@@ -57,11 +57,26 @@
     </div>
   </section>
 
-  <!-- TYMCZASOWE: pokazuje, że Firebase się połączył (usuniemy razem z napisem w nagłówku) -->
+  <!-- Wskaźnik Firebase: ✅ gdy się uruchomił, ❌ gdy plik się nie wczytał lub minęło 10 s -->
   <script>
-    window.addEventListener("mf-firebase-gotowy", function () {
-      document.getElementById("test-firebase").textContent = "Firebase: połączono ✓";
-    });
+    (function () {
+      var wskaznik = document.getElementById("stan-firebase");
+      var gotowe = false;
+
+      window.mfUstawStanFirebase = function (dziala) {
+        gotowe = true;
+        wskaznik.textContent = dziala ? "Firebase ✅" : "Firebase ❌";
+      };
+
+      window.addEventListener("mf-firebase-gotowy", function () {
+        window.mfUstawStanFirebase(true);
+      });
+
+      // Zabezpieczenie: jeśli nic się nie wydarzy, pokazujemy błąd
+      setTimeout(function () {
+        if (!gotowe) { window.mfUstawStanFirebase(false); }
+      }, 10000);
+    })();
   </script>
 
   <!-- kolejność ma znaczenie: ustawienia, API, szczegóły, na końcu widok listy -->
@@ -70,6 +85,6 @@
   <script src="js/details.js"></script>
   <script src="js/app.js"></script>
   <!-- Firebase ładujemy jako moduł (moduły i tak startują po wczytaniu strony) -->
-  <script type="module" src="js/firebase.js"></script>
+  <script type="module" src="js/firebase.js" onerror="mfUstawStanFirebase(false)"></script>
 </body>
 </html>
