@@ -14,7 +14,7 @@
 <body>
   <header class="naglowek">
     <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
-    <h1>Moje filmy <span class="wersja">v0.13.0</span></h1>
+    <h1>Moje filmy <span class="wersja">v0.14.0</span></h1>
     <!-- stan połączenia z Firebase: ⏳ łączenie, ✅ działa, ❌ błąd -->
     <p id="stan-firebase" class="wersja">Firebase ⏳</p>
     <!-- pasek konta: widoczny tylko po zalogowaniu -->
@@ -35,6 +35,8 @@
       <input id="pole-szukania" type="search" placeholder="Wpisz tytuł filmu lub serialu" aria-label="Tytuł filmu lub serialu" maxlength="100" autocomplete="off">
       <button type="submit">Szukaj</button>
     </form>
+    <!-- ostatnie wyszukiwania zalogowanego użytkownika (uzupełnia app.js) -->
+    <div id="ostatnie-wyszukiwania" class="ostatnie" hidden></div>
 
     <h2 id="naglowek-listy">Popularne</h2>
 
@@ -110,6 +112,8 @@
   <script src="js/app.js"></script>
   <!-- Firebase ładujemy jako moduł (moduły i tak startują po wczytaniu strony) -->
   <script type="module" src="js/firebase.js" onerror="mfUstawStanFirebase(false)"></script>
+  <!-- historia wyszukiwania (Firestore); przed logowaniem, żeby była gotowa, gdy ustali się konto -->
+  <script type="module" src="js/searches.js"></script>
   <!-- logowanie ładujemy po firebase.js (moduły uruchamiają się w tej kolejności) -->
   <script type="module" src="js/auth.js"></script>
   <!-- historia obejrzanych (Firestore) -->
