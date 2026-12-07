@@ -14,7 +14,7 @@
 <body>
   <header class="naglowek">
     <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
-    <h1>Moje filmy <span class="wersja">v0.19.0</span></h1>
+    <h1>Moje filmy <span class="wersja">v0.20.0</span></h1>
     <!-- stan połączenia z Firebase: ⏳ łączenie, ✅ działa, ❌ błąd -->
     <p id="stan-firebase" class="wersja">Firebase ⏳</p>
     <!-- pasek konta: widoczny tylko po zalogowaniu -->
@@ -64,6 +64,11 @@
     <div class="szczegoly-wnetrze">
       <p id="szczegoly-komunikat" class="komunikat" aria-live="polite" hidden></p>
       <div id="szczegoly-tresc"></div>
+    </div>
+    <!-- dolny pasek z przyciskami w zasięgu kciuka (uzupełnia details.js) -->
+    <div class="szczegoly-pasek">
+      <p id="szczegoly-pasek-komunikat" class="komunikat" aria-live="polite" hidden></p>
+      <div id="szczegoly-pasek-przyciski"></div>
     </div>
   </section>
 
