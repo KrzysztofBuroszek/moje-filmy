@@ -14,7 +14,7 @@
 <body>
   <header class="naglowek">
     <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
-    <h1>Moje filmy <span class="wersja">v0.21.0</span></h1>
+    <h1>Moje filmy <span class="wersja">v0.22.0</span></h1>
     <!-- stan połączenia z Firebase: ⏳ łączenie, ✅ działa, ❌ błąd -->
     <p id="stan-firebase" class="wersja">Firebase ⏳</p>
     <!-- pasek konta: widoczny tylko po zalogowaniu -->
@@ -39,7 +39,22 @@
     <!-- ostatnie wyszukiwania zalogowanego użytkownika (uzupełnia app.js) -->
     <div id="ostatnie-wyszukiwania" class="ostatnie" hidden></div>
 
+    <!-- przełącznik list w zakładce Moje listy: Chcę zobaczyć / Oczekujące (steruje app.js) -->
+    <div id="przelacznik-list" class="przelacznik" hidden>
+      <button id="lista-chce" type="button" class="aktywna">Chcę zobaczyć</button>
+      <button id="lista-oczekujace" type="button">Oczekujące</button>
+    </div>
+
     <h2 id="naglowek-listy">Popularne</h2>
+
+    <!-- Oczekujące: tytuły, których jeszcze nie ma w bazie TMDb (uzupełnia app.js) -->
+    <div id="oczekujace" class="oczekujace" hidden>
+      <form id="formularz-oczekujace" class="szukaj">
+        <input id="pole-oczekujace" type="text" placeholder="Tytuł, którego jeszcze nie ma w bazie" aria-label="Tytuł do dodania do oczekujących" maxlength="100" autocomplete="off">
+        <button type="submit">Dodaj</button>
+      </form>
+      <ul id="lista-oczekujacych" class="lista-oczekujacych"></ul>
+    </div>
 
     <!-- Filtr rodzaju i sortowanie działają na już pobranej liście -->
     <div id="pasek-filtrow" class="filtry">
@@ -146,5 +161,7 @@
   <script type="module" src="js/watched.js"></script>
   <!-- osobiste dane: własna ocena chęci obejrzenia (Firestore) -->
   <script type="module" src="js/personal.js"></script>
+  <!-- oczekujące: tytuły jeszcze niedostępne w bazie (Firestore) -->
+  <script type="module" src="js/pending.js"></script>
 </body>
 </html>
