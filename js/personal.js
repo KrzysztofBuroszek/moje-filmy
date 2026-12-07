@@ -44,19 +44,35 @@ async function getRating(id, mediaType) {
   return isValidRating(rating) ? rating : null;
 }
 
-// Zwraca wszystkie oceny użytkownika jako obiekt {"movie_123": 4, "tv_45": 5, ...}.
-// Klucz ma taki sam kształt jak nazwa dokumentu: rodzaj_numer.
-async function listRatings() {
+// Zwraca wszystkie ocenione pozycje użytkownika (z tytułem i plakatem do wyświetlenia na liście)
+async function listRatedItems() {
   const snapshot = await getDocs(
     collection(window.mfFirebase.db, "users", getCurrentUser().uid, "personal")
   );
-  const ratings = {};
+  const items = [];
   snapshot.forEach((entry) => {
-    const rating = entry.data().rating;
-    if (isValidRating(rating)) {
-      ratings[entry.id] = rating;
+    const data = entry.data();
+    if (isValidRating(data.rating) && data.id && data.mediaType) {
+      items.push({
+        id: data.id,
+        mediaType: data.mediaType,
+        title: data.title || "",
+        poster_path: data.posterPath || null,
+        rating: data.rating,
+        updatedAt: data.updatedAt?.seconds ?? 0
+      });
     }
   });
+  return items;
+}
+
+// Zwraca wszystkie oceny jako obiekt {"movie_123": 4, "tv_45": 5, ...}.
+// Klucz ma kształt rodzaj_numer, taki sam jak nazwa dokumentu.
+async function listRatings() {
+  const ratings = {};
+  for (const item of await listRatedItems()) {
+    ratings[`${item.mediaType}_${item.id}`] = item.rating;
+  }
   return ratings;
 }
 
@@ -112,4 +128,4 @@ async function clearRating(id, mediaType) {
 }
 
 // Udostępniamy funkcje skryptom, które nie są modułami (np. details.js)
-window.mfPersonal = { getRating, listRatings, setRating, clearRating, getNote, setNote };
+window.mfPersonal = { getRating, listRatedItems, listRatings, setRating, clearRating, getNote, setNote };

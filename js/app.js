@@ -174,13 +174,40 @@ async function showWatchedTab() {
   }
 }
 
-// Zakładka Moje listy: na razie pusta (później "Oczekujące" i lista rodzinna).
-// Czyścimy siatkę, żeby nie została lista z poprzedniej zakładki.
-function showListsTab() {
+// Zakładka Moje listy: lista "Chcę zobaczyć" to pozycje z własną oceną chęci obejrzenia,
+// których jeszcze nie oznaczono jako obejrzane. Najpierw te z najwyższą oceną.
+// (Później dojdą tu "Oczekujące" i lista rodzinna.)
+async function showListsTab() {
   setActiveTab("lists");
-  headingElement.textContent = "Moje listy";
+  headingElement.textContent = "Chcę zobaczyć";
   gridElement.replaceChildren();
-  showMessage("Tu pojawią się listy „Oczekujące” i lista rodzinna. Na razie ta zakładka jest pusta.");
+
+  if (!window.mfPersonal || !window.mfWatched) {
+    showMessage("Listy są niedostępne. Odśwież stronę.");
+    return;
+  }
+  showMessage("Ładowanie...");
+  try {
+    const [rated, watched] = await Promise.all([
+      window.mfPersonal.listRatedItems(),
+      window.mfWatched.listWatched(),
+    ]);
+    if (activeTab !== "lists") {
+      return; // w międzyczasie przeszliśmy do innej zakładki
+    }
+    // plakietki na kartach biorą oceny z myRatings, więc odświeżamy je z tych samych danych
+    myRatings = Object.fromEntries(rated.map((item) => [`${item.mediaType}_${item.id}`, item.rating]));
+
+    const watchedKeys = new Set(watched.map((item) => `${item.mediaType}_${item.id}`));
+    const items = rated
+      .filter((item) => !watchedKeys.has(`${item.mediaType}_${item.id}`))
+      .sort((a, b) => b.rating - a.rating || b.updatedAt - a.updatedAt);
+
+    gridElement.replaceChildren(...items.map(createMovieCard));
+    showMessage(items.length ? "" : "Lista jest pusta. Oceń chęć obejrzenia filmu (1-5), a pojawi się tutaj.");
+  } catch (error) {
+    showMessage("Nie udało się wczytać listy. Spróbuj ponownie.");
+  }
 }
 
 searchTab.addEventListener("click", (event) => {
@@ -202,6 +229,8 @@ window.addEventListener("mf-szczegoly-zamkniete", async () => {
   await loadMyRatings();
   if (activeTab === "watched") {
     showWatchedTab();
+  } else if (activeTab === "lists") {
+    showListsTab();
   } else if (activeTab === "search" && currentItems.length > 0) {
     renderList();
   }
