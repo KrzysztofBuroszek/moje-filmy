@@ -52,7 +52,13 @@
 
 /* Własna ocena chęci obejrzenia: pięć przycisków w jednym rzędzie */
 .ocena-wlasna {
-  margin: 16px 0;
+  margin: 0 0 8px;
+}
+
+.ocena-wlasna .pasek-podpis {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: #a0a0a0;
 }
 
 .ocena-przyciski {
@@ -62,7 +68,7 @@
 }
 
 .ocena-przycisk {
-  min-height: 48px;
+  min-height: 44px;
   font-size: 18px;
   font-weight: 600;
   color: #f5a623;
@@ -137,4 +143,64 @@
   color: #f5a623;
   background: rgba(0, 0, 0, 0.75);
   border-radius: 12px;
+}
+
+/* Ekran szczegółów: dolny pasek z przyciskami w zasięgu kciuka (ocena, Wróć, Obejrzane).
+   Ekran jest kolumną: treść rośnie, a pasek jest przyklejony do dołu. */
+.szczegoly {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+/* display:flex nadpisuje atrybut hidden, więc ukrywamy ekran jawnie */
+.szczegoly[hidden] {
+  display: none;
+}
+
+.szczegoly-wnetrze {
+  width: 100%;
+  flex: 1 0 auto;
+  padding-bottom: 16px;
+}
+
+.szczegoly-pasek {
+  position: sticky;
+  bottom: 0;
+  margin: auto calc(-1 * var(--odstep)) 0;
+  padding: 12px var(--odstep) calc(12px + env(safe-area-inset-bottom));
+  background: var(--kolor-tla);
+  border-top: 1px solid #333;
+}
+
+/* zawartość paska ma tę samą maksymalną szerokość co treść */
+.szczegoly-pasek > * {
+  max-width: 700px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.szczegoly-pasek .komunikat {
+  margin-top: 0;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: #ff8a80;
+}
+
+/* rząd z przyciskami Wróć i Obejrzane obok siebie */
+.pasek-rzad {
+  display: flex;
+  gap: 8px;
+}
+
+.pasek-rzad .zamknij {
+  flex: 1;
+  width: auto;
+  margin: 0;
+}
+
+.pasek-rzad .przycisk-obejrzane {
+  flex: 1.4;
+  width: auto;
+  margin: 0;
 }
