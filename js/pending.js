@@ -27,25 +27,35 @@ function makeId(title) {
   return "p_" + encodeURIComponent(title.toLowerCase());
 }
 
-// Dodaje tytuł do oczekujących (do 100 znaków). Zwraca false, gdy tytuł jest pusty.
-async function addPending(title) {
+// Dodaje tytuł do oczekujących (do 100 znaków) razem z oceną chęci 1-5.
+// Ocena zostanie nadana pozycji, gdy przejdzie do "Chcę zobaczyć". Zwraca false, gdy tytuł jest pusty.
+async function addPending(title, rating) {
   const cleanTitle = String(title).trim().slice(0, 100);
   if (!cleanTitle) {
     return false;
   }
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw new Error("Ocena musi być liczbą od 1 do 5.");
+  }
   await setDoc(doc(window.mfFirebase.db, "users", getUserId(), "pending", makeId(cleanTitle)), {
     title: cleanTitle,
+    rating: rating,
     addedAt: serverTimestamp()
   });
   return true;
 }
 
-// Zwraca oczekujące pozycje: {id, title}, od ostatnio dodanej
+// Zwraca oczekujące pozycje: {id, title, rating}, od ostatnio dodanej.
+// Wpisy z wersji 0.22.0 nie mają oceny, więc dostają środek skali (3).
 async function listPending() {
   const snapshot = await getDocs(collection(window.mfFirebase.db, "users", getUserId(), "pending"));
   return snapshot.docs
     .sort((a, b) => (b.data().addedAt?.seconds ?? 0) - (a.data().addedAt?.seconds ?? 0))
-    .map((entry) => ({ id: entry.id, title: entry.data().title || "" }));
+    .map((entry) => {
+      const data = entry.data();
+      const rating = Number.isInteger(data.rating) && data.rating >= 1 && data.rating <= 5 ? data.rating : 3;
+      return { id: entry.id, title: data.title || "", rating: rating };
+    });
 }
 
 // Usuwa pozycję z oczekujących

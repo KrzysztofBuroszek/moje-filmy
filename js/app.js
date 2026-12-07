@@ -18,6 +18,7 @@ const pendingButton = document.getElementById("lista-oczekujace");
 const pendingBox = document.getElementById("oczekujace");
 const pendingForm = document.getElementById("formularz-oczekujace");
 const pendingInput = document.getElementById("pole-oczekujace");
+const pendingRatingSelect = document.getElementById("ocena-oczekujace");
 const pendingListElement = document.getElementById("lista-oczekujacych");
 
 // Pokazuje komunikat dla użytkownika (ładowanie, błąd, brak wyników)
@@ -236,8 +237,37 @@ async function showWantList() {
   }
 }
 
-// Lista "Oczekujące": tytuły jeszcze niedostępne w bazie, od ostatnio dodanego
-async function showPendingList() {
+// Szuka w TMDb pozycji o identycznym tytule (bez rozróżniania wielkości liter).
+// Wyniki są ułożone według popularności, więc przy kilku trafieniach bierzemy najpopularniejsze.
+async function findExactTitle(title) {
+  const wanted = title.trim().toLowerCase();
+  const results = await searchTitles(title);
+  return results.find((item) => (item.title || "").trim().toLowerCase() === wanted) || null;
+}
+
+// Sprawdza oczekujące tytuły w TMDb. Znalezione dostają zapisaną ocenę (trafiają na "Chcę zobaczyć")
+// i znikają z oczekujących. Zwraca tytuły przeniesione. Błąd jednej pozycji nie blokuje pozostałych.
+async function movePendingFound(items) {
+  const moved = [];
+  await Promise.all(items.map(async (pending) => {
+    try {
+      const found = await findExactTitle(pending.title);
+      if (!found) {
+        return;
+      }
+      await window.mfPersonal.setRating(found, found.mediaType, pending.rating);
+      await window.mfPending.remove(pending.id);
+      moved.push(pending.title);
+    } catch (error) {
+      // pozycja zostaje na liście i zostanie sprawdzona przy następnym wejściu
+    }
+  }));
+  return moved;
+}
+
+// Lista "Oczekujące": tytuły jeszcze niedostępne w bazie, od ostatnio dodanego.
+// Po wczytaniu sprawdzamy w TMDb, czy któryś tytuł już się pojawił.
+async function showPendingList(skipCheck = false) {
   headingElement.textContent = "Oczekujące";
   pendingBox.hidden = false;
 
@@ -253,6 +283,22 @@ async function showPendingList() {
     }
     pendingListElement.replaceChildren(...items.map(createPendingRow));
     showMessage(items.length ? "" : "Nic tu jeszcze nie ma. Dodaj tytuł, którego nie ma jeszcze w bazie.");
+    if (items.length === 0 || skipCheck || !window.mfPersonal) {
+      return;
+    }
+
+    showMessage("Sprawdzam, czy tytuły są już w bazie...");
+    const moved = await movePendingFound(items);
+    if (activeTab !== "lists" || activeList !== "pending") {
+      return;
+    }
+    if (moved.length > 0) {
+      const left = items.filter((item) => !moved.includes(item.title));
+      pendingListElement.replaceChildren(...left.map(createPendingRow));
+      showMessage(`Przeniesiono do "Chcę zobaczyć": ${moved.join(", ")}.`);
+    } else {
+      showMessage("");
+    }
   } catch (error) {
     showMessage("Nie udało się wczytać listy. Spróbuj ponownie.");
   }
@@ -264,7 +310,7 @@ function createPendingRow(item) {
   row.className = "oczekujace-wiersz";
 
   const title = document.createElement("span");
-  title.textContent = item.title; // textContent, bo tytuł pochodzi od użytkownika
+  title.textContent = `${item.title} (★ ${item.rating})`; // textContent, bo tytuł pochodzi od użytkownika
 
   const removeButton = document.createElement("button");
   removeButton.type = "button";
@@ -274,7 +320,7 @@ function createPendingRow(item) {
     removeButton.disabled = true;
     try {
       await window.mfPending.remove(item.id);
-      showPendingList();
+      showPendingList(true); // po samym usunięciu nie trzeba znów pytać TMDb
     } catch (error) {
       removeButton.disabled = false;
       showMessage("Nie udało się usunąć. Spróbuj ponownie.");
@@ -295,9 +341,9 @@ pendingForm.addEventListener("submit", async (event) => {
   const submitButton = pendingForm.querySelector("button");
   submitButton.disabled = true;
   try {
-    await window.mfPending.add(title);
+    await window.mfPending.add(title, Number(pendingRatingSelect.value));
     pendingInput.value = "";
-    await showPendingList();
+    await showPendingList(); // od razu sprawdzamy, czy tytuł nie jest już w bazie
   } catch (error) {
     showMessage("Nie udało się dodać. Spróbuj ponownie.");
   } finally {
@@ -348,6 +394,7 @@ window.addEventListener("mf-konto-zmienione", () => {
   }
   searchInput.value = ""; // wpisany tekst też należy do poprzedniej osoby
   pendingInput.value = "";
+  pendingRatingSelect.value = "3";
   activeList = "want";
   refreshRecentSearches(); // historia wyszukiwania jest przypisana do konta
   myRatings = {}; // oceny też są przypisane do konta
