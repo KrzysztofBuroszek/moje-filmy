@@ -12,6 +12,13 @@ const searchTab = document.getElementById("zakladka-szukaj");
 const watchedTab = document.getElementById("zakladka-obejrzane");
 const listsTab = document.getElementById("zakladka-listy");
 const recentElement = document.getElementById("ostatnie-wyszukiwania");
+const listSwitch = document.getElementById("przelacznik-list");
+const wantButton = document.getElementById("lista-chce");
+const pendingButton = document.getElementById("lista-oczekujace");
+const pendingBox = document.getElementById("oczekujace");
+const pendingForm = document.getElementById("formularz-oczekujace");
+const pendingInput = document.getElementById("pole-oczekujace");
+const pendingListElement = document.getElementById("lista-oczekujacych");
 
 // Pokazuje komunikat dla użytkownika (ładowanie, błąd, brak wyników)
 function showMessage(text) {
@@ -69,6 +76,9 @@ let searchHeading = "Popularne";
 
 // Aktywna zakładka: "search", "watched" albo "lists"
 let activeTab = "search";
+
+// Aktywna lista w zakładce Moje listy: "want" (Chcę zobaczyć) albo "pending" (Oczekujące)
+let activeList = "want";
 
 // Funkcje porównujące dla każdego sposobu sortowania (od największej wartości)
 const SORTERS = {
@@ -140,6 +150,9 @@ function setActiveTab(tab) {
   listsTab.classList.toggle("aktywna", tab === "lists");
   searchForm.hidden = tab !== "search";
   filtersElement.hidden = tab !== "search";
+  // przełącznik list i pole Oczekujących są tylko w zakładce Moje listy
+  listSwitch.hidden = tab !== "lists";
+  pendingBox.hidden = true; // showListsTab pokaże je, gdy aktywna jest lista Oczekujące
   // ostatnie wyszukiwania pokazujemy tylko w zakładce Szukaj i tylko gdy coś w nich jest
   recentElement.hidden = tab !== "search" || recentElement.childElementCount === 0;
 }
@@ -174,13 +187,26 @@ async function showWatchedTab() {
   }
 }
 
-// Zakładka Moje listy: lista "Chcę zobaczyć" to pozycje z własną oceną chęci obejrzenia,
-// których jeszcze nie oznaczono jako obejrzane. Najpierw te z najwyższą oceną.
-// (Później dojdą tu "Oczekujące" i lista rodzinna.)
+// Zakładka Moje listy: przełącznik między listą "Chcę zobaczyć" a "Oczekujące".
+// (Później dojdzie tu lista rodzinna.)
 async function showListsTab() {
   setActiveTab("lists");
-  headingElement.textContent = "Chcę zobaczyć";
+  wantButton.classList.toggle("aktywna", activeList === "want");
+  pendingButton.classList.toggle("aktywna", activeList === "pending");
   gridElement.replaceChildren();
+  pendingListElement.replaceChildren();
+
+  if (activeList === "pending") {
+    await showPendingList();
+  } else {
+    await showWantList();
+  }
+}
+
+// Lista "Chcę zobaczyć": pozycje z własną oceną chęci obejrzenia,
+// których jeszcze nie oznaczono jako obejrzane. Najpierw te z najwyższą oceną.
+async function showWantList() {
+  headingElement.textContent = "Chcę zobaczyć";
 
   if (!window.mfPersonal || !window.mfWatched) {
     showMessage("Listy są niedostępne. Odśwież stronę.");
@@ -209,6 +235,85 @@ async function showListsTab() {
     showMessage("Nie udało się wczytać listy. Spróbuj ponownie.");
   }
 }
+
+// Lista "Oczekujące": tytuły jeszcze niedostępne w bazie, od ostatnio dodanego
+async function showPendingList() {
+  headingElement.textContent = "Oczekujące";
+  pendingBox.hidden = false;
+
+  if (!window.mfPending) {
+    showMessage("Lista jest niedostępna. Odśwież stronę.");
+    return;
+  }
+  showMessage("Ładowanie...");
+  try {
+    const items = await window.mfPending.list();
+    if (activeTab !== "lists" || activeList !== "pending") {
+      return; // w międzyczasie przeszliśmy gdzie indziej
+    }
+    pendingListElement.replaceChildren(...items.map(createPendingRow));
+    showMessage(items.length ? "" : "Nic tu jeszcze nie ma. Dodaj tytuł, którego nie ma jeszcze w bazie.");
+  } catch (error) {
+    showMessage("Nie udało się wczytać listy. Spróbuj ponownie.");
+  }
+}
+
+// Tworzy jeden wiersz oczekującego tytułu z przyciskiem usuwania
+function createPendingRow(item) {
+  const row = document.createElement("li");
+  row.className = "oczekujace-wiersz";
+
+  const title = document.createElement("span");
+  title.textContent = item.title; // textContent, bo tytuł pochodzi od użytkownika
+
+  const removeButton = document.createElement("button");
+  removeButton.type = "button";
+  removeButton.textContent = "Usuń";
+  removeButton.setAttribute("aria-label", `Usuń z oczekujących: ${item.title}`);
+  removeButton.addEventListener("click", async () => {
+    removeButton.disabled = true;
+    try {
+      await window.mfPending.remove(item.id);
+      showPendingList();
+    } catch (error) {
+      removeButton.disabled = false;
+      showMessage("Nie udało się usunąć. Spróbuj ponownie.");
+    }
+  });
+
+  row.append(title, removeButton);
+  return row;
+}
+
+// Dodawanie tytułu do oczekujących
+pendingForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const title = pendingInput.value.trim().slice(0, 100);
+  if (!title || !window.mfPending) {
+    return;
+  }
+  const submitButton = pendingForm.querySelector("button");
+  submitButton.disabled = true;
+  try {
+    await window.mfPending.add(title);
+    pendingInput.value = "";
+    await showPendingList();
+  } catch (error) {
+    showMessage("Nie udało się dodać. Spróbuj ponownie.");
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+
+// Przełącznik list w zakładce Moje listy
+wantButton.addEventListener("click", () => {
+  activeList = "want";
+  showListsTab();
+});
+pendingButton.addEventListener("click", () => {
+  activeList = "pending";
+  showListsTab();
+});
 
 searchTab.addEventListener("click", (event) => {
   event.preventDefault(); // to linki z href="#", więc bez tego strona skoczyłaby na górę
@@ -242,6 +347,8 @@ window.addEventListener("mf-konto-zmienione", () => {
     showSearchTab();
   }
   searchInput.value = ""; // wpisany tekst też należy do poprzedniej osoby
+  pendingInput.value = "";
+  activeList = "want";
   refreshRecentSearches(); // historia wyszukiwania jest przypisana do konta
   myRatings = {}; // oceny też są przypisane do konta
   loadMyRatings().then(() => {
