@@ -3,6 +3,9 @@
 const detailsElement = document.getElementById("szczegoly");
 const detailsContentElement = document.getElementById("szczegoly-tresc");
 const detailsMessageElement = document.getElementById("szczegoly-komunikat");
+// dolny pasek z przyciskami (w zasięgu kciuka) i jego komunikat
+const detailsBarElement = document.getElementById("szczegoly-pasek-przyciski");
+const barMessageElement = document.getElementById("szczegoly-pasek-komunikat");
 
 // Kraje sprawdzane w kolejności, gdy brakuje kategorii wiekowej dla Polski (najbliższe nam rynki)
 const FALLBACK_COUNTRIES = ["DE", "CZ", "SK", "GB", "US"];
@@ -11,6 +14,12 @@ const FALLBACK_COUNTRIES = ["DE", "CZ", "SK", "GB", "US"];
 function showDetailsMessage(text) {
   detailsMessageElement.textContent = text;
   detailsMessageElement.hidden = !text;
+}
+
+// Pokazuje komunikat nad przyciskami w dolnym pasku (np. błąd zapisu), żeby był widoczny przy kciuku
+function showBarMessage(text) {
+  barMessageElement.textContent = text;
+  barMessageElement.hidden = !text;
 }
 
 // Zamienia datę z TMDb (np. 2024-03-01) na zapis polski, a przy braku daty zwraca informację
@@ -116,8 +125,9 @@ function createWatchedButton(item, mediaType) {
 
   // ustawia napis i wygląd zależnie od tego, czy pozycja jest w historii
   const refreshLabel = () => {
-    button.textContent = watched ? "✓ Obejrzane (kliknij, by cofnąć)" : "Oznacz jako obejrzane";
+    button.textContent = watched ? "✓ Obejrzane" : "Obejrzane";
     button.classList.toggle("aktywny", watched);
+    button.setAttribute("aria-pressed", String(watched));
   };
 
   window.mfWatched
@@ -140,9 +150,9 @@ function createWatchedButton(item, mediaType) {
         await window.mfWatched.markWatched(item, mediaType);
       }
       watched = !watched;
-      showDetailsMessage("");
+      showBarMessage("");
     } catch (error) {
-      showDetailsMessage("Nie udało się zapisać. Sprawdź połączenie i spróbuj ponownie.");
+      showBarMessage("Nie udało się zapisać. Sprawdź połączenie i spróbuj ponownie.");
     }
     refreshLabel();
     button.disabled = false;
@@ -152,21 +162,21 @@ function createWatchedButton(item, mediaType) {
 }
 
 // Własna ocena chęci obejrzenia w skali 1-5, zapisywana na koncie (window.mfPersonal z js/personal.js).
-// Dotknięcie wybranej oceny jeszcze raz usuwa ją.
+// Leży w dolnym pasku, w zasięgu kciuka. Dotknięcie wybranej oceny jeszcze raz usuwa ją.
 function createRatingSection(item, mediaType) {
   const section = document.createElement("section");
   section.className = "ocena-wlasna";
 
-  const heading = document.createElement("h3");
-  heading.textContent = "Moja chęć obejrzenia";
-  section.appendChild(heading);
+  const caption = document.createElement("p");
+  caption.className = "pasek-podpis";
+  caption.textContent = "Moja chęć obejrzenia: 1 = nie chcę, 5 = bardzo chcę";
+  section.appendChild(caption);
 
   if (!window.mfPersonal) {
-    section.appendChild(createInfoLine("Oceny są niedostępne. Odśwież stronę."));
+    caption.textContent = "Oceny są niedostępne. Odśwież stronę.";
     return section;
   }
 
-  const hint = createInfoLine("1 = nie chcę, 5 = bardzo chcę. Dotknij ponownie, żeby usunąć ocenę.");
   const row = document.createElement("div");
   row.className = "ocena-przyciski";
 
@@ -200,9 +210,9 @@ function createRatingSection(item, mediaType) {
           await window.mfPersonal.setRating(item, mediaType, value);
           current = value;
         }
-        showDetailsMessage("");
+        showBarMessage("");
       } catch (error) {
-        showDetailsMessage("Nie udało się zapisać oceny. Sprawdź połączenie i spróbuj ponownie.");
+        showBarMessage("Nie udało się zapisać oceny. Sprawdź połączenie i spróbuj ponownie.");
       }
       refresh();
       setDisabled(false);
@@ -219,10 +229,10 @@ function createRatingSection(item, mediaType) {
       setDisabled(false);
     })
     .catch(() => {
-      hint.textContent = "Nie udało się wczytać oceny.";
+      caption.textContent = "Nie udało się wczytać oceny.";
     });
 
-  section.append(row, hint);
+  section.appendChild(row);
   return section;
 }
 
@@ -294,6 +304,22 @@ function createBackButton() {
   return button;
 }
 
+// Dolny pasek w zasięgu kciuka: ocena chęci obejrzenia oraz przyciski Wróć i Obejrzane
+function renderActionBar(item, mediaType) {
+  const row = document.createElement("div");
+  row.className = "pasek-rzad";
+  row.append(createBackButton(), createWatchedButton(item, mediaType));
+  detailsBarElement.replaceChildren(createRatingSection(item, mediaType), row);
+}
+
+// Na czas ładowania i przy błędzie pasek ma tylko przycisk Wróć
+function renderBackOnlyBar() {
+  const row = document.createElement("div");
+  row.className = "pasek-rzad";
+  row.appendChild(createBackButton());
+  detailsBarElement.replaceChildren(row);
+}
+
 // Buduje zawartość ekranu szczegółów. Używamy textContent, żeby dane z zewnątrz nie mogły wstrzyknąć kodu.
 function renderDetails(item, mediaType) {
   const wrapper = document.createDocumentFragment();
@@ -306,9 +332,6 @@ function renderDetails(item, mediaType) {
     img.alt = `Plakat: ${title}`;
     wrapper.appendChild(img);
   }
-
-  // przycisk powrotu leży pod plakatem (a gdy plakatu brak, na samej górze)
-  wrapper.appendChild(createBackButton());
 
   const heading = document.createElement("h2");
   heading.textContent = title;
@@ -326,8 +349,6 @@ function renderDetails(item, mediaType) {
 
   wrapper.appendChild(createInfoLine(`Kategoria wiekowa: ${getAgeRating(item)}`));
 
-  wrapper.appendChild(createWatchedButton(item, mediaType));
-  wrapper.appendChild(createRatingSection(item, mediaType));
   wrapper.appendChild(createNoteSection(item, mediaType));
 
   const overview = document.createElement("p");
@@ -336,13 +357,16 @@ function renderDetails(item, mediaType) {
 
   wrapper.appendChild(createCastSection(item));
   detailsContentElement.replaceChildren(wrapper);
+  // przyciski (ocena, Wróć, Obejrzane) są w dolnym pasku, w zasięgu kciuka
+  renderActionBar(item, mediaType);
 }
 
 // Otwiera ekran szczegółów i pobiera dane pozycji o podanym numerze i rodzaju
 async function openDetails(id, mediaType) {
   detailsElement.hidden = false;
-  // przycisk powrotu jest od razu, także na czas ładowania i przy błędzie
-  detailsContentElement.replaceChildren(createBackButton());
+  detailsContentElement.replaceChildren();
+  showBarMessage("");
+  renderBackOnlyBar(); // Wróć jest od razu, także na czas ładowania i przy błędzie
   showDetailsMessage("Ładowanie...");
   try {
     const item = await fetchDetails(id, mediaType);
