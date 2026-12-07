@@ -14,7 +14,7 @@
 <body>
   <header class="naglowek">
     <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
-    <h1>Moje filmy <span class="wersja">v0.22.0</span></h1>
+    <h1>Moje filmy <span class="wersja">v0.23.0</span></h1>
     <!-- stan połączenia z Firebase: ⏳ łączenie, ✅ działa, ❌ błąd -->
     <p id="stan-firebase" class="wersja">Firebase ⏳</p>
     <!-- pasek konta: widoczny tylko po zalogowaniu -->
@@ -51,6 +51,13 @@
     <div id="oczekujace" class="oczekujace" hidden>
       <form id="formularz-oczekujace" class="szukaj">
         <input id="pole-oczekujace" type="text" placeholder="Tytuł, którego jeszcze nie ma w bazie" aria-label="Tytuł do dodania do oczekujących" maxlength="100" autocomplete="off">
+        <select id="ocena-oczekujace" aria-label="Ocena chęci obejrzenia 1-5">
+          <option value="1">★ 1</option>
+          <option value="2">★ 2</option>
+          <option value="3" selected>★ 3</option>
+          <option value="4">★ 4</option>
+          <option value="5">★ 5</option>
+        </select>
         <button type="submit">Dodaj</button>
       </form>
       <ul id="lista-oczekujacych" class="lista-oczekujacych"></ul>
