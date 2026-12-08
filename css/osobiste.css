@@ -318,3 +318,12 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* Logo TMDB w "O aplikacji": małe, bez zmiany proporcji */
+.logo-tmdb {
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: 8px 0 16px;
+  border-radius: 8px;
+}
