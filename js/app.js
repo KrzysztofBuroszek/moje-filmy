@@ -11,6 +11,7 @@ const filtersElement = document.getElementById("pasek-filtrow");
 const searchTab = document.getElementById("zakladka-szukaj");
 const watchedTab = document.getElementById("zakladka-obejrzane");
 const listsTab = document.getElementById("zakladka-listy");
+const aboutScreen = document.getElementById("ekran-o-aplikacji");
 const recentElement = document.getElementById("ostatnie-wyszukiwania");
 const listSwitch = document.getElementById("przelacznik-list");
 const wantButton = document.getElementById("lista-chce");
@@ -576,6 +577,14 @@ searchForm.addEventListener("submit", (event) => {
   event.preventDefault(); // bez tego strona przeładowałaby się po wysłaniu
   // przycinamy spacje i ograniczamy długość wpisanego tekstu
   startSearch(searchInput.value.trim().slice(0, 100));
+});
+
+// Ekran "O aplikacji": otwiera i zamyka go przycisk w nagłówku oraz przycisk Zamknij
+document.getElementById("o-aplikacji").addEventListener("click", () => {
+  aboutScreen.hidden = false;
+});
+document.getElementById("przycisk-zamknij-o-aplikacji").addEventListener("click", () => {
+  aboutScreen.hidden = true;
 });
 
 showMovies("Popularne", fetchPopularMovies);
