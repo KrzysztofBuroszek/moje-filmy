@@ -200,6 +200,7 @@ async function showListsTab() {
   if (activeList === "pending") {
     await showPendingList();
   } else {
+    refreshPendingCount(); // liczba oczekujących na przycisku, bez czekania na nią
     await showWantList();
   }
 }
@@ -237,27 +238,68 @@ async function showWantList() {
   }
 }
 
-// Szuka w TMDb pozycji o identycznym tytule (bez rozróżniania wielkości liter).
-// Wyniki są ułożone według popularności, więc przy kilku trafieniach bierzemy najpopularniejsze.
-async function findExactTitle(title) {
+// Szuka w TMDb wszystkich pozycji o identycznym tytule (bez rozróżniania wielkości liter).
+// Wyniki są ułożone według popularności.
+async function findExactTitles(title) {
   const wanted = title.trim().toLowerCase();
   const results = await searchTitles(title);
-  return results.find((item) => (item.title || "").trim().toLowerCase() === wanted) || null;
+  return results.filter((item) => (item.title || "").trim().toLowerCase() === wanted);
 }
 
-// Sprawdza oczekujące tytuły w TMDb. Znalezione dostają zapisaną ocenę (trafiają na "Chcę zobaczyć")
-// i znikają z oczekujących. Zwraca tytuły przeniesione. Błąd jednej pozycji nie blokuje pozostałych.
-async function movePendingFound(items) {
+// Wybory użytkownika dla oczekujących tytułów, które w TMDb mają kilka pozycji:
+// {id oczekującego: [pozycje z TMDb]}. Wypełnia je sprawdzanie przy wejściu w listę.
+let pendingChoices = {};
+
+// Pokazuje komunikat na chwilę (domyślnie 2,5 s), chyba że w międzyczasie pojawił się inny
+function flashMessage(text, ms = 2500) {
+  showMessage(text);
+  setTimeout(() => {
+    if (messageElement.textContent === text) {
+      showMessage("");
+    }
+  }, ms);
+}
+
+// Pokazuje liczbę oczekujących na przycisku (bez liczby, gdy lista jest pusta)
+function updatePendingCount(count) {
+  pendingButton.textContent = count > 0 ? `Oczekujące (${count})` : "Oczekujące";
+}
+
+// Pobiera liczbę oczekujących do przycisku. To dodatek, więc błąd nic nie psuje.
+async function refreshPendingCount() {
+  const loggedIn = window.mfFirebase && window.mfFirebase.auth.currentUser;
+  if (!window.mfPending || !loggedIn) {
+    updatePendingCount(0);
+    return;
+  }
+  try {
+    updatePendingCount((await window.mfPending.list()).length);
+  } catch (error) {
+    // zostaje poprzednia liczba
+  }
+}
+
+// Przenosi oczekujący tytuł na "Chcę zobaczyć": zapisuje ocenę znalezionej pozycji i usuwa wpis
+async function movePending(pending, found) {
+  await window.mfPersonal.setRating(found, found.mediaType, pending.rating);
+  await window.mfPending.remove(pending.id);
+}
+
+// Sprawdza oczekujące tytuły w TMDb. Jedno trafienie przenosimy od razu.
+// Gdy tytuł ma kilka pozycji (np. film i serial), zapisujemy je w pendingChoices, żeby wybrał użytkownik.
+// Błąd jednej pozycji nie blokuje pozostałych.
+async function checkPending(items) {
   const moved = [];
+  pendingChoices = {};
   await Promise.all(items.map(async (pending) => {
     try {
-      const found = await findExactTitle(pending.title);
-      if (!found) {
-        return;
+      const matches = await findExactTitles(pending.title);
+      if (matches.length === 1) {
+        await movePending(pending, matches[0]);
+        moved.push(pending);
+      } else if (matches.length > 1) {
+        pendingChoices[pending.id] = matches;
       }
-      await window.mfPersonal.setRating(found, found.mediaType, pending.rating);
-      await window.mfPending.remove(pending.id);
-      moved.push(pending.title);
     } catch (error) {
       // pozycja zostaje na liście i zostanie sprawdzona przy następnym wejściu
     }
@@ -267,7 +309,8 @@ async function movePendingFound(items) {
 
 // Lista "Oczekujące": tytuły jeszcze niedostępne w bazie, od ostatnio dodanego.
 // Po wczytaniu sprawdzamy w TMDb, czy któryś tytuł już się pojawił.
-async function showPendingList(skipCheck = false) {
+// notice to krótka informacja pokazywana na chwilę (np. po dodaniu tytułu).
+async function showPendingList(skipCheck = false, notice = "") {
   headingElement.textContent = "Oczekujące";
   pendingBox.hidden = false;
 
@@ -281,30 +324,66 @@ async function showPendingList(skipCheck = false) {
     if (activeTab !== "lists" || activeList !== "pending") {
       return; // w międzyczasie przeszliśmy gdzie indziej
     }
+    updatePendingCount(items.length);
     pendingListElement.replaceChildren(...items.map(createPendingRow));
-    showMessage(items.length ? "" : "Nic tu jeszcze nie ma. Dodaj tytuł, którego nie ma jeszcze w bazie.");
-    if (items.length === 0 || skipCheck || !window.mfPersonal) {
+    if (items.length === 0) {
+      showMessage("Nic tu jeszcze nie ma. Dodaj tytuł, którego nie ma jeszcze w bazie.");
+      return;
+    }
+    if (notice) {
+      flashMessage(notice);
+    } else {
+      showMessage("");
+    }
+    if (skipCheck || !window.mfPersonal) {
       return;
     }
 
-    showMessage("Sprawdzam, czy tytuły są już w bazie...");
-    const moved = await movePendingFound(items);
+    if (!notice) {
+      showMessage("Sprawdzam, czy tytuły są już w bazie...");
+    }
+    const moved = await checkPending(items);
     if (activeTab !== "lists" || activeList !== "pending") {
       return;
     }
+    const ambiguous = items.filter((item) => pendingChoices[item.id]);
+    if (moved.length === 0 && ambiguous.length === 0) {
+      if (!notice) {
+        showMessage("");
+      }
+      return;
+    }
+
+    const left = items.filter((item) => !moved.includes(item));
+    updatePendingCount(left.length);
+    pendingListElement.replaceChildren(...left.map(createPendingRow));
+    const parts = [];
     if (moved.length > 0) {
-      const left = items.filter((item) => !moved.includes(item.title));
-      pendingListElement.replaceChildren(...left.map(createPendingRow));
-      showMessage(`Przeniesiono do "Chcę zobaczyć": ${moved.join(", ")}.`);
+      parts.push(`Przeniesiono do "Chcę zobaczyć": ${moved.map((item) => item.title).join(", ")}.`);
+    }
+    if (ambiguous.length > 0) {
+      parts.push("Kilka pozycji ma ten sam tytuł. Wybierz właściwą pod tytułem.");
+    }
+    // komunikat o wyborze zostaje, dopóki użytkownik nie wybierze; resztę pokazujemy na chwilę
+    if (ambiguous.length > 0) {
+      showMessage(parts.join(" "));
     } else {
-      showMessage("");
+      flashMessage(parts.join(" "), 4000);
     }
   } catch (error) {
     showMessage("Nie udało się wczytać listy. Spróbuj ponownie.");
   }
 }
 
-// Tworzy jeden wiersz oczekującego tytułu z przyciskiem usuwania
+// Opis pozycji z TMDb do przycisku wyboru: rodzaj i rok premiery
+function describeMatch(match) {
+  const kind = match.mediaType === "tv" ? "Serial" : "Film";
+  const year = match.date ? match.date.slice(0, 4) : "bez daty";
+  return `${kind}, ${year}`;
+}
+
+// Tworzy jeden wiersz oczekującego tytułu z przyciskiem usuwania.
+// Gdy tytuł ma kilka pozycji w TMDb, pod nim pokazujemy przyciski wyboru.
 function createPendingRow(item) {
   const row = document.createElement("li");
   row.className = "oczekujace-wiersz";
@@ -320,6 +399,7 @@ function createPendingRow(item) {
     removeButton.disabled = true;
     try {
       await window.mfPending.remove(item.id);
+      delete pendingChoices[item.id];
       showPendingList(true); // po samym usunięciu nie trzeba znów pytać TMDb
     } catch (error) {
       removeButton.disabled = false;
@@ -328,6 +408,31 @@ function createPendingRow(item) {
   });
 
   row.append(title, removeButton);
+
+  const matches = pendingChoices[item.id];
+  if (matches) {
+    const choices = document.createElement("div");
+    choices.className = "oczekujace-wybor";
+    for (const match of matches) {
+      const choice = document.createElement("button");
+      choice.type = "button";
+      choice.className = "wybor-przycisk";
+      choice.textContent = describeMatch(match);
+      choice.addEventListener("click", async () => {
+        choice.disabled = true;
+        try {
+          await movePending(item, match);
+          delete pendingChoices[item.id];
+          showPendingList(true, `Przeniesiono do "Chcę zobaczyć": ${item.title}.`);
+        } catch (error) {
+          choice.disabled = false;
+          showMessage("Nie udało się przenieść. Spróbuj ponownie.");
+        }
+      });
+      choices.appendChild(choice);
+    }
+    row.appendChild(choices);
+  }
   return row;
 }
 
@@ -343,7 +448,8 @@ pendingForm.addEventListener("submit", async (event) => {
   try {
     await window.mfPending.add(title, Number(pendingRatingSelect.value));
     pendingInput.value = "";
-    await showPendingList(); // od razu sprawdzamy, czy tytuł nie jest już w bazie
+    // pokazujemy potwierdzenie i od razu sprawdzamy, czy tytuł nie jest już w bazie
+    await showPendingList(false, `Dodano do oczekujących: ${title}`);
   } catch (error) {
     showMessage("Nie udało się dodać. Spróbuj ponownie.");
   } finally {
@@ -395,6 +501,8 @@ window.addEventListener("mf-konto-zmienione", () => {
   searchInput.value = ""; // wpisany tekst też należy do poprzedniej osoby
   pendingInput.value = "";
   pendingRatingSelect.value = "3";
+  pendingChoices = {};
+  updatePendingCount(0);
   activeList = "want";
   refreshRecentSearches(); // historia wyszukiwania jest przypisana do konta
   myRatings = {}; // oceny też są przypisane do konta
