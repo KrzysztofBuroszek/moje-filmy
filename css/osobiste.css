@@ -288,3 +288,21 @@
 .filtry[hidden] {
   display: none;
 }
+
+/* Oczekujące: wiersz może się zawinąć, gdy tytuł ma kilka pozycji w TMDb */
+.oczekujace-wiersz {
+  flex-wrap: wrap;
+}
+
+.oczekujace-wybor {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.oczekujace-wiersz .wybor-przycisk {
+  color: #f5a623;
+  border-color: #f5a623;
+}
