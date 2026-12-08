@@ -14,15 +14,18 @@
 <body>
   <header class="naglowek">
     <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
-    <h1>Moje filmy <span class="wersja">v0.25.0</span></h1>
+    <h1>Moje filmy</h1>
     <!-- stan połączenia z Firebase: ⏳ łączenie, ✅ działa, ❌ błąd -->
     <p id="stan-firebase" class="wersja">Firebase ⏳</p>
     <!-- pasek konta: widoczny tylko po zalogowaniu -->
     <div id="konto" class="konto" hidden>
       <span id="uzytkownik"></span>
-      <button id="o-aplikacji" type="button">O aplikacji</button>
-      <button id="zmien-haslo" type="button">Zmień hasło</button>
-      <button id="wyloguj" type="button">Wyloguj</button>
+      <!-- przyciski konta w jednej linii, pod adresem e-mail -->
+      <div class="konto-przyciski">
+        <button id="zmien-haslo" type="button">Zmień hasło</button>
+        <button id="wyloguj" type="button">Wyloguj</button>
+        <button id="o-aplikacji" type="button">O aplikacji</button>
+      </div>
     </div>
   </header>
 
@@ -136,6 +139,9 @@
   <section id="ekran-o-aplikacji" class="logowanie" aria-label="O aplikacji" hidden>
     <div class="logowanie-pudelko">
       <h2>O aplikacji</h2>
+      <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
+      <p>Wersja <span class="wersja">v0.25.1</span></p>
+      <p>Stworzone przez BUROCH.</p>
       <p>Moje filmy to prywatna aplikacja do przeglądania filmów i seriali, prowadzenia własnych list i historii obejrzanych.</p>
       <p>Dane o filmach i serialach, w tym plakaty, opisy i obsada, pochodzą z bazy <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">The Movie Database (TMDB)</a>.</p>
       <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
