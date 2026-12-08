@@ -306,3 +306,15 @@
   color: #f5a623;
   border-color: #f5a623;
 }
+
+/* Pasek konta: adres e-mail w osobnej linii, pod nim trzy przyciski obok siebie */
+.konto #uzytkownik {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+
+.konto-przyciski {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
