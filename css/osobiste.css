@@ -368,3 +368,19 @@
 .pasek-rzad .przycisk-rodzina[hidden] {
   display: none;
 }
+
+/* Ekran "O aplikacji" jest dłuższy niż ekran logowania, więc musi się przewijać.
+   margin:auto centruje pudełko, a gdy się nie mieści, nie ucina jego góry. */
+#ekran-o-aplikacji {
+  overflow-y: auto;
+  align-items: flex-start;
+}
+
+#ekran-o-aplikacji .logowanie-pudelko {
+  margin: auto;
+}
+
+#ekran-o-aplikacji h3 {
+  margin: 16px 0 8px;
+  color: #f5a623;
+}
