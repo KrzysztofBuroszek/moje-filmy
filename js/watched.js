@@ -61,7 +61,9 @@ async function listWatched() {
       id: entry.id,
       mediaType: entry.mediaType,
       title: entry.title,
-      poster_path: entry.posterPath
+      poster_path: entry.posterPath,
+      date: entry.releaseDate || "",
+      watchedAt: entry.watchedAt?.seconds ?? 0 // sekundy; potrzebne do kopii zapasowej
     }));
 }
 

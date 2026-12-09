@@ -66,6 +66,23 @@ async function listRatedItems() {
   return items;
 }
 
+// Zwraca wszystkie osobiste dokumenty: także te z samą notatką, bez oceny (do kopii zapasowej)
+async function listAllPersonal() {
+  const snapshot = await getDocs(
+    collection(window.mfFirebase.db, "users", getCurrentUser().uid, "personal")
+  );
+  return snapshot.docs
+    .map((entry) => entry.data())
+    .filter((data) => data.id && data.mediaType)
+    .map((data) => ({
+      id: data.id,
+      mediaType: data.mediaType,
+      title: data.title || "",
+      rating: isValidRating(data.rating) ? data.rating : null,
+      note: data.note || ""
+    }));
+}
+
 // Zwraca wszystkie oceny jako obiekt {"movie_123": 4, "tv_45": 5, ...}.
 // Klucz ma kształt rodzaj_numer, taki sam jak nazwa dokumentu.
 async function listRatings() {
@@ -128,4 +145,4 @@ async function clearRating(id, mediaType) {
 }
 
 // Udostępniamy funkcje skryptom, które nie są modułami (np. details.js)
-window.mfPersonal = { getRating, listRatedItems, listRatings, setRating, clearRating, getNote, setNote };
+window.mfPersonal = { getRating, listAllPersonal, listRatedItems, listRatings, setRating, clearRating, getNote, setNote };
