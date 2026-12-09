@@ -73,6 +73,13 @@ function createMovieCard(movie) {
 // Służą do plakietki na kartach i do sortowania "Moja chęć obejrzenia".
 let myRatings = {};
 
+// Pozycje, które znikają z listy "Popularne": obejrzane i ocenione (klucze "movie_123").
+// Ich miejsce zajmują kolejne popularne filmy.
+let hiddenKeys = new Set();
+
+// Tyle popularnych filmów pokazujemy po odfiltrowaniu
+const POPULAR_LIMIT = 20;
+
 // Pozycje z ostatniego pobrania. Trzymamy je, żeby filtrowanie i sortowanie
 // nie wymagały ponownego zapytania do TMDb.
 let currentItems = [];
@@ -106,12 +113,21 @@ async function loadMyRatings() {
   const loggedIn = window.mfFirebase && window.mfFirebase.auth.currentUser;
   if (!window.mfPersonal || !loggedIn) {
     myRatings = {};
+    hiddenKeys = new Set();
     return;
   }
   try {
-    myRatings = await window.mfPersonal.listRatings();
+    const [ratings, watched] = await Promise.all([
+      window.mfPersonal.listRatings(),
+      window.mfWatched ? window.mfWatched.listWatched() : [],
+    ]);
+    myRatings = ratings;
+    hiddenKeys = new Set([
+      ...Object.keys(ratings),
+      ...watched.map((item) => `${item.mediaType}_${item.id}`),
+    ]);
   } catch (error) {
-    // zostają poprzednie oceny albo ich brak
+    // zostają poprzednie dane albo ich brak
   }
 }
 
@@ -122,9 +138,15 @@ function renderList() {
     return;
   }
   const type = typeFilter.value;
-  const visible = currentItems
+  const popularView = searchHeading === "Popularne";
+  let visible = currentItems
     .filter((item) => type === "all" || item.mediaType === type)
+    // w "Popularne" nie pokazujemy tego, co już obejrzane albo ocenione
+    .filter((item) => !popularView || !hiddenKeys.has(`${item.mediaType}_${item.id}`))
     .sort(SORTERS[sortSelect.value] || SORTERS.popularity);
+  if (popularView) {
+    visible = visible.slice(0, POPULAR_LIMIT);
+  }
 
   gridElement.replaceChildren(...visible.map(createMovieCard));
   showMessage(visible.length ? "" : "Nie znaleziono żadnych wyników.");
@@ -592,6 +614,7 @@ window.addEventListener("mf-konto-zmienione", () => {
   activeList = "want";
   refreshRecentSearches(); // historia wyszukiwania jest przypisana do konta
   myRatings = {}; // oceny też są przypisane do konta
+  hiddenKeys = new Set();
   loadMyRatings().then(() => {
     // odświeżamy listę, ale dopiero gdy ma już pozycje (inaczej zniknęłoby "Ładowanie...")
     if (activeTab === "search" && currentItems.length > 0) {

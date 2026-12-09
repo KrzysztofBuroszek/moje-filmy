@@ -51,10 +51,23 @@ function normalizeItem(item, mediaType) {
   };
 }
 
-// Pobiera listę aktualnie popularnych filmów
+// Pobiera aktualnie popularne filmy z trzech pierwszych stron TMDb (do 60 pozycji, bez powtórzeń).
+// Zapas jest potrzebny, bo obejrzane i ocenione pozycje znikają z listy, a ich miejsce zajmują kolejne.
 async function fetchPopularMovies() {
-  const data = await requestTmdb("/movie/popular", { page: 1 });
-  return data.results.map((item) => normalizeItem(item, "movie"));
+  const pages = await Promise.all(
+    [1, 2, 3].map((page) => requestTmdb("/movie/popular", { page }))
+  );
+  const seen = new Set();
+  const items = [];
+  for (const data of pages) {
+    for (const item of data.results) {
+      if (!seen.has(item.id)) {
+        seen.add(item.id);
+        items.push(normalizeItem(item, "movie"));
+      }
+    }
+  }
+  return items;
 }
 
 // Szuka seriali i filmów po tytule. Zapytania są osobne, bo wspólne wyszukiwanie TMDb ("multi")
