@@ -484,15 +484,24 @@ async function showFamilyList() {
     if (activeTab !== "lists" || activeList !== "family") {
       return; // w międzyczasie przeszliśmy gdzie indziej
     }
-    showMessage("");
-    if (family) {
-      document.getElementById("rodzina-nazwa").textContent = family.name; // textContent, bo nazwę wpisuje użytkownik
-      document.getElementById("rodzina-kod").textContent = family.code;
-      document.getElementById("rodzina-liczba").textContent = `Osób na liście: ${family.memberCount}`;
-      familyActive.hidden = false;
-    } else {
+    if (!family) {
+      gridElement.replaceChildren();
+      showMessage("");
       familyNone.hidden = false;
+      return;
     }
+    document.getElementById("rodzina-nazwa").textContent = family.name; // textContent, bo nazwę wpisuje użytkownik
+    document.getElementById("rodzina-kod").textContent = family.code;
+    document.getElementById("rodzina-liczba").textContent = `Osób na liście: ${family.memberCount}`;
+    familyActive.hidden = false;
+
+    // pozycje wspólnej listy; dodaje się je przyciskiem "Rodzina" w szczegółach filmu
+    const items = await window.mfFamily.listItems();
+    if (activeTab !== "lists" || activeList !== "family") {
+      return;
+    }
+    gridElement.replaceChildren(...items.map(createMovieCard));
+    showMessage(items.length ? "" : 'Lista jest pusta. Otwórz film i dotknij "+ Rodzina", żeby go tu dodać.');
   } catch (error) {
     showMessage("Nie udało się wczytać listy rodzinnej. Spróbuj ponownie.");
   }

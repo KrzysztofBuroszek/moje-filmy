@@ -161,6 +161,63 @@ function createWatchedButton(item, mediaType) {
   return button;
 }
 
+// Przycisk "Rodzina": dodaje pozycję do wspólnej listy rodzinnej albo ją stamtąd usuwa.
+// Jest ukryty, dopóki nie wiadomo, że użytkownik należy do listy rodzinnej (window.mfFamily z js/family.js).
+function createFamilyButton(item, mediaType) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "przycisk-obejrzane przycisk-rodzina";
+  button.hidden = true;
+  button.disabled = true;
+
+  if (!window.mfFamily) {
+    return button;
+  }
+
+  let onList = false;
+
+  const refreshLabel = () => {
+    button.textContent = onList ? "✓ Rodzina" : "+ Rodzina";
+    button.classList.toggle("aktywny", onList);
+    button.setAttribute("aria-pressed", String(onList));
+  };
+
+  window.mfFamily
+    .get()
+    .then((family) => (family ? window.mfFamily.hasItem(item.id, mediaType) : null))
+    .then((result) => {
+      if (result === null) {
+        return; // brak listy rodzinnej: przycisk zostaje ukryty
+      }
+      onList = result;
+      refreshLabel();
+      button.hidden = false;
+      button.disabled = false;
+    })
+    .catch(() => {
+      // bez listy rodzinnej szczegóły działają normalnie, przycisk po prostu się nie pokazuje
+    });
+
+  button.addEventListener("click", async () => {
+    button.disabled = true; // blokada na czas zapisu
+    try {
+      if (onList) {
+        await window.mfFamily.removeItem(item.id, mediaType);
+      } else {
+        await window.mfFamily.addItem(item, mediaType);
+      }
+      onList = !onList;
+      showBarMessage("");
+    } catch (error) {
+      showBarMessage("Nie udało się zapisać na liście rodzinnej. Sprawdź połączenie i spróbuj ponownie.");
+    }
+    refreshLabel();
+    button.disabled = false;
+  });
+
+  return button;
+}
+
 // Własna ocena chęci obejrzenia w skali 1-5, zapisywana na koncie (window.mfPersonal z js/personal.js).
 // Leży w dolnym pasku, w zasięgu kciuka. Dotknięcie wybranej oceny jeszcze raz usuwa ją.
 function createRatingSection(item, mediaType) {
@@ -304,11 +361,11 @@ function createBackButton() {
   return button;
 }
 
-// Dolny pasek w zasięgu kciuka: ocena chęci obejrzenia oraz przyciski Wróć i Obejrzane
+// Dolny pasek w zasięgu kciuka: ocena chęci obejrzenia oraz przyciski Wróć, Obejrzane i Rodzina
 function renderActionBar(item, mediaType) {
   const row = document.createElement("div");
   row.className = "pasek-rzad";
-  row.append(createBackButton(), createWatchedButton(item, mediaType));
+  row.append(createBackButton(), createWatchedButton(item, mediaType), createFamilyButton(item, mediaType));
   detailsBarElement.replaceChildren(createRatingSection(item, mediaType), row);
 }
 
