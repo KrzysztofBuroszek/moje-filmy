@@ -47,9 +47,31 @@
     <div id="przelacznik-list" class="przelacznik" hidden>
       <button id="lista-chce" type="button" class="aktywna">Chcę zobaczyć</button>
       <button id="lista-oczekujace" type="button">Oczekujące</button>
+      <button id="lista-rodzinna" type="button">Rodzinna</button>
     </div>
 
     <h2 id="naglowek-listy">Popularne</h2>
+
+    <!-- Lista rodzinna: zakładanie, dołączanie kodem i podgląd (uzupełnia app.js) -->
+    <div id="rodzina" class="rodzina" hidden>
+      <div id="rodzina-brak" hidden>
+        <p>Załóż wspólną listę dla rodziny albo dołącz kodem od kogoś, kto już ją ma.</p>
+        <form id="formularz-rodzina-zaloz" class="szukaj">
+          <input id="pole-rodzina-nazwa" type="text" placeholder="Nazwa listy (np. Rodzina)" aria-label="Nazwa listy rodzinnej" maxlength="40" autocomplete="off">
+          <button type="submit">Załóż</button>
+        </form>
+        <form id="formularz-rodzina-dolacz" class="szukaj">
+          <input id="pole-rodzina-kod" type="text" placeholder="Kod zaproszenia" aria-label="Kod zaproszenia" maxlength="20" autocomplete="off" autocapitalize="characters">
+          <button type="submit">Dołącz</button>
+        </form>
+      </div>
+      <div id="rodzina-jest" hidden>
+        <p id="rodzina-nazwa" class="rodzina-nazwa"></p>
+        <p>Kod zaproszenia (podaj go rodzinie): <strong id="rodzina-kod" class="rodzina-kod"></strong></p>
+        <p id="rodzina-liczba"></p>
+        <button id="rodzina-opusc" type="button" class="przycisk-opusc">Opuść listę</button>
+      </div>
+    </div>
 
     <!-- Oczekujące: tytuły, których jeszcze nie ma w bazie TMDb (uzupełnia app.js) -->
     <div id="oczekujace" class="oczekujace" hidden>
@@ -140,7 +162,7 @@
     <div class="logowanie-pudelko">
       <h2>O aplikacji</h2>
       <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
-      <p>Wersja <span class="wersja">v0.25.2</span></p>
+      <p>Wersja <span class="wersja">v0.26.0</span></p>
       <p>Stworzone przez BUROCH.</p>
       <p>Moje filmy to prywatna aplikacja do przeglądania filmów i seriali, prowadzenia własnych list i historii obejrzanych.</p>
       <p>Dane o filmach i serialach, w tym plakaty, opisy i obsada, pochodzą z bazy <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">The Movie Database (TMDB)</a>.</p>
@@ -190,5 +212,7 @@
   <script type="module" src="js/personal.js"></script>
   <!-- oczekujące: tytuły jeszcze niedostępne w bazie (Firestore) -->
   <script type="module" src="js/pending.js"></script>
+  <!-- lista rodzinna: wspólna lista kilku kont (Firestore) -->
+  <script type="module" src="js/family.js"></script>
 </body>
 </html>
