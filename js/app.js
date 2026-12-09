@@ -20,6 +20,10 @@ const pendingBox = document.getElementById("oczekujace");
 const pendingForm = document.getElementById("formularz-oczekujace");
 const pendingInput = document.getElementById("pole-oczekujace");
 const pendingRatingSelect = document.getElementById("ocena-oczekujace");
+const familyButton = document.getElementById("lista-rodzinna");
+const familyBox = document.getElementById("rodzina");
+const familyNone = document.getElementById("rodzina-brak");
+const familyActive = document.getElementById("rodzina-jest");
 const pendingListElement = document.getElementById("lista-oczekujacych");
 
 // Pokazuje komunikat dla użytkownika (ładowanie, błąd, brak wyników)
@@ -155,6 +159,7 @@ function setActiveTab(tab) {
   // przełącznik list i pole Oczekujących są tylko w zakładce Moje listy
   listSwitch.hidden = tab !== "lists";
   pendingBox.hidden = true; // showListsTab pokaże je, gdy aktywna jest lista Oczekujące
+  familyBox.hidden = true; // tak samo lista rodzinna
   // ostatnie wyszukiwania pokazujemy tylko w zakładce Szukaj i tylko gdy coś w nich jest
   recentElement.hidden = tab !== "search" || recentElement.childElementCount === 0;
 }
@@ -195,11 +200,15 @@ async function showListsTab() {
   setActiveTab("lists");
   wantButton.classList.toggle("aktywna", activeList === "want");
   pendingButton.classList.toggle("aktywna", activeList === "pending");
+  familyButton.classList.toggle("aktywna", activeList === "family");
   gridElement.replaceChildren();
   pendingListElement.replaceChildren();
 
   if (activeList === "pending") {
     await showPendingList();
+  } else if (activeList === "family") {
+    refreshPendingCount();
+    await showFamilyList();
   } else {
     refreshPendingCount(); // liczba oczekujących na przycisku, bez czekania na nią
     await showWantList();
@@ -458,7 +467,74 @@ pendingForm.addEventListener("submit", async (event) => {
   }
 });
 
+// Lista rodzinna: pokazuje albo ekran zakładania i dołączania, albo dane listy z kodem zaproszenia
+async function showFamilyList() {
+  headingElement.textContent = "Lista rodzinna";
+  familyBox.hidden = false;
+  familyNone.hidden = true;
+  familyActive.hidden = true;
+
+  if (!window.mfFamily) {
+    showMessage("Lista rodzinna jest niedostępna. Odśwież stronę.");
+    return;
+  }
+  showMessage("Ładowanie...");
+  try {
+    const family = await window.mfFamily.get();
+    if (activeTab !== "lists" || activeList !== "family") {
+      return; // w międzyczasie przeszliśmy gdzie indziej
+    }
+    showMessage("");
+    if (family) {
+      document.getElementById("rodzina-nazwa").textContent = family.name; // textContent, bo nazwę wpisuje użytkownik
+      document.getElementById("rodzina-kod").textContent = family.code;
+      document.getElementById("rodzina-liczba").textContent = `Osób na liście: ${family.memberCount}`;
+      familyActive.hidden = false;
+    } else {
+      familyNone.hidden = false;
+    }
+  } catch (error) {
+    showMessage("Nie udało się wczytać listy rodzinnej. Spróbuj ponownie.");
+  }
+}
+
+// Wykonuje akcję listy rodzinnej (założenie, dołączenie, opuszczenie): blokuje przycisk,
+// pokazuje błąd po polsku i odświeża ekran
+async function runFamilyAction(button, action) {
+  button.disabled = true;
+  try {
+    await action();
+    await showFamilyList();
+  } catch (error) {
+    showMessage(error.message || "Nie udało się. Spróbuj ponownie.");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+document.getElementById("formularz-rodzina-zaloz").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const name = document.getElementById("pole-rodzina-nazwa").value;
+  runFamilyAction(event.submitter || event.target.querySelector("button"), () => window.mfFamily.create(name));
+});
+
+document.getElementById("formularz-rodzina-dolacz").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const code = document.getElementById("pole-rodzina-kod").value;
+  runFamilyAction(event.submitter || event.target.querySelector("button"), () => window.mfFamily.join(code));
+});
+
+document.getElementById("rodzina-opusc").addEventListener("click", (event) => {
+  if (window.confirm("Opuścić listę rodzinną?")) {
+    runFamilyAction(event.currentTarget, () => window.mfFamily.leave());
+  }
+});
+
 // Przełącznik list w zakładce Moje listy
+familyButton.addEventListener("click", () => {
+  activeList = "family";
+  showListsTab();
+});
 wantButton.addEventListener("click", () => {
   activeList = "want";
   showListsTab();
