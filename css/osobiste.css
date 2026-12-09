@@ -359,3 +359,12 @@
   border-radius: 8px;
   cursor: pointer;
 }
+
+/* Przycisk "Rodzina" w dolnym pasku szczegółów: trzeci obok Wróć i Obejrzane */
+.pasek-rzad .przycisk-rodzina {
+  flex: 1;
+}
+
+.pasek-rzad .przycisk-rodzina[hidden] {
+  display: none;
+}
