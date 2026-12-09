@@ -51,11 +51,12 @@ function normalizeItem(item, mediaType) {
   };
 }
 
-// Pobiera aktualnie popularne filmy z trzech pierwszych stron TMDb (do 60 pozycji, bez powtórzeń).
+// Pobiera popularne filmy z kilku kolejnych stron TMDb (domyślnie strony 1-3, do 60 pozycji, bez powtórzeń).
 // Zapas jest potrzebny, bo obejrzane i ocenione pozycje znikają z listy, a ich miejsce zajmują kolejne.
-async function fetchPopularMovies() {
+async function fetchPopularMovies(startPage = 1, pageCount = 3) {
+  const pageNumbers = Array.from({ length: pageCount }, (_, index) => startPage + index);
   const pages = await Promise.all(
-    [1, 2, 3].map((page) => requestTmdb("/movie/popular", { page }))
+    pageNumbers.map((page) => requestTmdb("/movie/popular", { page }))
   );
   const seen = new Set();
   const items = [];

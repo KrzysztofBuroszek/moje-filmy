@@ -80,6 +80,46 @@ let hiddenKeys = new Set();
 // Tyle popularnych filmów pokazujemy po odfiltrowaniu
 const POPULAR_LIMIT = 20;
 
+// Następna strona popularnych z TMDb do dociągnięcia (pierwsze trzy pobiera start) i górna granica stron
+let popularNextPage = 4;
+const MAX_POPULAR_PAGE = 30;
+let fillingPopular = false;
+
+// Klucz pozycji w kształcie "movie_123", taki sam jak w hiddenKeys
+function itemKey(item) {
+  return `${item.mediaType}_${item.id}`;
+}
+
+// Dociąga kolejne strony popularnych, dopóki po odfiltrowaniu obejrzanych i ocenionych
+// zostaje mniej niż POPULAR_LIMIT pozycji. Błąd sieci nie psuje listy: zostaje to, co już jest.
+async function fillPopular() {
+  if (fillingPopular) {
+    return;
+  }
+  fillingPopular = true;
+  try {
+    while (
+      activeTab === "search" &&
+      searchHeading === "Popularne" &&
+      currentItems.filter((item) => !hiddenKeys.has(itemKey(item))).length < POPULAR_LIMIT &&
+      popularNextPage <= MAX_POPULAR_PAGE
+    ) {
+      const more = await fetchPopularMovies(popularNextPage, 3);
+      popularNextPage += 3;
+      if (searchHeading !== "Popularne") {
+        return; // w międzyczasie na liście są już wyniki wyszukiwania
+      }
+      const known = new Set(currentItems.map(itemKey));
+      currentItems = [...currentItems, ...more.filter((item) => !known.has(itemKey(item)))];
+      renderList();
+    }
+  } catch (error) {
+    // brak dodatkowych pozycji nie jest błędem krytycznym
+  } finally {
+    fillingPopular = false;
+  }
+}
+
 // Pozycje z ostatniego pobrania. Trzymamy je, żeby filtrowanie i sortowanie
 // nie wymagały ponownego zapytania do TMDb.
 let currentItems = [];
@@ -156,11 +196,13 @@ function renderList() {
 // loadMovies to funkcja, która pobiera filmy (popularne albo z wyszukiwania).
 async function showMovies(heading, loadMovies) {
   searchHeading = heading;
+  popularNextPage = 4; // pierwsze trzy strony popularnych pobiera fetchPopularMovies
   headingElement.textContent = heading;
   showMessage("Ładowanie...");
   try {
     currentItems = await loadMovies();
     renderList();
+    fillPopular();
   } catch (error) {
     currentItems = [];
     if (activeTab === "search") {
@@ -598,6 +640,7 @@ window.addEventListener("mf-szczegoly-zamkniete", async () => {
     showListsTab();
   } else if (activeTab === "search" && currentItems.length > 0) {
     renderList();
+    fillPopular();
   }
 });
 
@@ -619,6 +662,7 @@ window.addEventListener("mf-konto-zmienione", () => {
     // odświeżamy listę, ale dopiero gdy ma już pozycje (inaczej zniknęłoby "Ładowanie...")
     if (activeTab === "search" && currentItems.length > 0) {
       renderList();
+      fillPopular();
     }
   });
 });
