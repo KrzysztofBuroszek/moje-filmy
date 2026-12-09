@@ -327,3 +327,35 @@
   margin: 8px 0 16px;
   border-radius: 8px;
 }
+
+/* Lista rodzinna */
+.rodzina[hidden],
+.rodzina [hidden] {
+  display: none;
+}
+
+.rodzina-nazwa {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* kod zaproszenia: duży i łatwy do przepisania */
+.rodzina-kod {
+  display: block;
+  margin: 4px 0 8px;
+  font-size: 28px;
+  letter-spacing: 4px;
+  color: #f5a623;
+  user-select: all;
+}
+
+.przycisk-opusc {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+  color: #ff8a80;
+  background: transparent;
+  border: 1px solid #ff8a80;
+  border-radius: 8px;
+  cursor: pointer;
+}
