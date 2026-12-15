@@ -131,6 +131,8 @@
 /* Plakietka z własną oceną w rogu plakatu na karcie */
 .karta-plakat {
   position: relative;
+  /* kontener dla jednostek ckw: wielkość plakietki liczona jest od szerokości plakatu */
+  container-type: inline-size;
 }
 
 .karta-ocena {
@@ -143,6 +145,28 @@
   color: #f5a623;
   background: rgba(0, 0, 0, 0.75);
   border-radius: 12px;
+}
+
+/* Ocena widzów z TMDb w prawym dolnym rogu plakatu: kwadrat nie większy niż 15% szerokości plakatu */
+.karta-ocena-widow {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 15%;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-size: 11px;
+  /* ckw = 1% szerokości kontenera (plakatu); fallback 11px dla starszych przeglądarek */
+  font-size: clamp(8px, 4.5cqw, 15px);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--kolor-tekstu);
+  background: rgba(0, 0, 0, 0.78);
+  border-radius: 0;
+  overflow: hidden;
 }
 
 /* Ekran szczegółów: dolny pasek z przyciskami w zasięgu kciuka (ocena, Wróć, Obejrzane).
