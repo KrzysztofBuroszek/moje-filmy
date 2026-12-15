@@ -52,6 +52,14 @@ function createMovieCard(movie) {
     poster.textContent = "Brak plakatu";
   }
 
+  // ocena widzów z TMDb w prawym dolnym rogu plakatu: kwadrat do 15% szerokości plakatu
+  const ratingBadge = document.createElement("span");
+  ratingBadge.className = "karta-ocena-widow";
+  ratingBadge.textContent = movie.rating > 0
+    ? `${movie.rating.toFixed(1).replace(".", ",")}`
+    : "–";
+  poster.appendChild(ratingBadge);
+
   const title = document.createElement("div");
   title.className = "karta-tytul";
   title.textContent = movie.title;
@@ -546,7 +554,7 @@ async function showFamilyList() {
   try {
     const family = await window.mfFamily.get();
     if (activeTab !== "lists" || activeList !== "family") {
-      return; // w międzyczasie przeszliśmy gdzie indziej
+      return;
     }
     if (!family) {
       gridElement.replaceChildren();
