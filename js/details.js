@@ -1,4 +1,4 @@
-// Widok szczegółów filmu lub serialu: ekran nakładany na listę, z przyciskiem powrotu.
+// Widok szczegółów filmu lub serialu: ekran nakłada się na listę, z przyciskiem powrotu.
 
 const detailsElement = document.getElementById("szczegoly");
 const detailsContentElement = document.getElementById("szczegoly-tresc");
@@ -9,6 +9,15 @@ const barMessageElement = document.getElementById("szczegoly-pasek-komunikat");
 
 // Kraje sprawdzane w kolejności, gdy brakuje kategorii wiekowej dla Polski (najbliższe nam rynki)
 const FALLBACK_COUNTRIES = ["DE", "CZ", "SK", "GB", "US"];
+
+// Kategorie platform dostępności w kolejności prezentacji na ekranie szczegółów
+const PROVIDER_CATEGORIES = [
+  ["flatrate", "płatny streaming"],
+  ["free", "darmowe"],
+  ["ads", "z reklamami"],
+  ["rent", "wynajem"],
+  ["buy", "zakup"],
+];
 
 // Pokazuje komunikat w widoku szczegółów (ładowanie, błąd)
 function showDetailsMessage(text) {
@@ -72,6 +81,36 @@ function getAgeRating(item) {
     return `${ratings[0].value} (${ratings[0].country})`;
   }
   return "brak informacji";
+}
+
+// Buduje tekst z platform dostępności w Polsce. Zwraca "brak danych", gdy TMDB
+// nie ma danych dla Polski albo wszystkie kategorie są puste.
+function formatWatchProviders(providers) {
+  if (!providers) {
+    return "brak danych";
+  }
+
+  const parts = [];
+  for (const [key, label] of PROVIDER_CATEGORIES) {
+    const names = (providers[key] || [])
+      .map((provider) => provider.provider_name || provider.name)
+      .filter((name) => name);
+    if (names.length > 0) {
+      parts.push(`${label}: ${names.join(", ")}`);
+    }
+  }
+
+  return parts.length > 0 ? parts.join("; ") : "brak danych";
+}
+
+// Pobiera dane o platformach dostępności dla Polski (TMDB /watch/providers).
+// Zwraca obiekt z TMDB albo null, gdy dla Polski nie ma danych.
+async function fetchWatchProviders(id, mediaType) {
+  if (!MEDIA_TYPES.includes(mediaType)) {
+    throw new Error("Nieznany rodzaj pozycji.");
+  }
+  const data = await requestTmdb(`/${mediaType}/${encodeURIComponent(id)}/watch/providers`);
+  return (data.results && data.results.PL) || null;
 }
 
 // Tworzy akapit z opisem; klasa "opis" daje przygaszony kolor
@@ -346,7 +385,6 @@ function createNoteSection(item, mediaType) {
     }
     saveButton.disabled = false;
   });
-
   section.append(field, saveButton, status);
   return section;
 }
@@ -377,8 +415,9 @@ function renderBackOnlyBar() {
   detailsBarElement.replaceChildren(row);
 }
 
-// Buduje zawartość ekranu szczegółów. Używamy textContent, żeby dane z zewnątrz nie mogły wstrzyknąć kodu.
-function renderDetails(item, mediaType) {
+// Buduje zawartość ekranu szczegółów. Używamy textContent, żeby dane z zewnętrznego źródła
+// nie mogły wstrzyknąć kodu.
+function renderDetails(item, mediaType, providers) {
   const wrapper = document.createDocumentFragment();
   const title = item.title || item.name; // film ma "title", serial ma "name"
 
@@ -396,6 +435,8 @@ function renderDetails(item, mediaType) {
 
   const releaseDate = item.release_date || item.first_air_date;
   wrapper.appendChild(createInfoLine(`Premiera: ${formatReleaseDate(releaseDate)}`));
+  // informacja o platformach dla Polski od razu pod datą premiery
+  wrapper.appendChild(createInfoLine(`Gdzie oglądać (Polska): ${formatWatchProviders(providers)}`));
 
   // liczba sezonów i odcinków jest tylko w serialach
   if (mediaType === "tv") {
@@ -427,8 +468,14 @@ async function openDetails(id, mediaType) {
   showDetailsMessage("Ładowanie...");
   try {
     const item = await fetchDetails(id, mediaType);
+    let providers = null;
+    try {
+      providers = await fetchWatchProviders(id, mediaType);
+    } catch (error) {
+      providers = null; // brak danych o platformach nie blokuje szczegółów
+    }
     showDetailsMessage("");
-    renderDetails(item, mediaType);
+    renderDetails(item, mediaType, providers);
   } catch (error) {
     showDetailsMessage(error.message);
   }
