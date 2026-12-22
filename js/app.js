@@ -641,7 +641,7 @@ async function showFamilyList() {
       return;
     }
     gridElement.replaceChildren(...items.map(createMovieCardWithHideButton));
-    showMessage(items.length ? "" : 'Lista jest pusta. Otwórz film i dotknij "+ Rodzina", żeby go tu dodać.');
+    showMessage(items.length ? "" : 'Lista jest pusta. Otwórz film i dotknij "Rodzina", żeby go tu dodać.');
   } catch (error) {
     showMessage("Nie udało się wczytać listy rodzinnej. Spróbuj ponownie.");
   }

@@ -336,9 +336,9 @@ async function main() {
       const btn = document.querySelector("#szczegoly .przycisk-rodzina");
       return { label: btn ? btn.textContent : null, adds: window.__familyAdds };
     });
-    assert.strictEqual(s8a.label, "+ Rodzina", "przycisk Rodzina startuje jako + Rodzina");
+    assert.strictEqual(s8a.label, "Rodzina", "przycisk Rodzina startuje jako Rodzina (bez plusa)");
     assert.strictEqual(s8a.adds, 0, "jeszcze nic nie dodano");
-    // realny click na "+ Rodzina" (dodanie + ukrycie z popularnej)
+    // realny click na "Rodzina" (dodanie + ukrycie z popularnej)
     await page.locator("#szczegoly .przycisk-rodzina").click();
     await page.waitForFunction(
       () => document.querySelector("#szczegoly .przycisk-rodzina")?.textContent === "✓ Rodzina",

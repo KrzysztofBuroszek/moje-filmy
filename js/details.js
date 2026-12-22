@@ -216,7 +216,7 @@ function createFamilyButton(item, mediaType) {
   let onList = false;
 
   const refreshLabel = () => {
-    button.textContent = onList ? "✓ Rodzina" : "+ Rodzina";
+    button.textContent = onList ? "✓ Rodzina" : "Rodzina";
     button.classList.toggle("aktywny", onList);
     button.setAttribute("aria-pressed", String(onList));
   };
