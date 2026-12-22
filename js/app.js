@@ -35,10 +35,18 @@ function showMessage(text) {
 // Tworzy jedną kartę filmu. Karta jest przyciskiem, więc da się ją dotknąć palcem i obsłużyć z klawiatury.
 // Używamy textContent, żeby dane z zewnątrz nie mogły wstrzyknąć kodu.
 function createMovieCardWithHideButton(movie) {
-  const card = document.createElement("button");
-  card.type = "button";
+  const card = document.createElement("div");
   card.className = "karta";
+  card.setAttribute("role", "button");
+  card.setAttribute("tabindex", "0");
+  card.setAttribute("aria-label", `Szczegóły: ${movie.title}`);
   card.addEventListener("click", () => openDetails(movie.id, movie.mediaType));
+  card.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openDetails(movie.id, movie.mediaType);
+    }
+  });
 
   const poster = document.createElement("div");
   poster.className = "karta-plakat";
@@ -80,53 +88,45 @@ function createMovieCardWithHideButton(movie) {
   hideButton.textContent = "Ukryj";
   hideButton.addEventListener("click", (e) => {
     e.stopPropagation(); // zapobiega otwarcie karty po kliknięciu w ukryj
-    if (confirm(\`Czy na pewno chcesz ukryć "${movie.title}" z listy popularnej?\`)) {
+    if (confirm(`Czy na pewno chcesz ukryć "${movie.title}" z listy popularnej?`)) {
       markMovieAsHidden(movie.mediaType, movie.id);
     }
   });
 
+  card.dataset.id = movie.id;
+  card.dataset.mediaType = movie.mediaType;
   card.append(poster, title, hideButton);
   return card;
 }
 
-// Własne oceny chęci obejrzenia zalogowanego użytkownika: {"movie_123": 4, ...}.
-// Służą do plakietki na kartach i do sortowania "Moja chęć obejrzenia".
-// ===========================================================================
-
 function markMovieAsHidden(mediaType, id) {
   const hiddenMovies = JSON.parse(localStorage.getItem('hiddenMovies') || '[]');
-  if (!hiddenMovies.includes(\`${mediaType}_${id}\`)) {
-    hiddenMovies.push(\`${mediaType}_${id}\`);
+  if (!hiddenMovies.includes(`${mediaType}_${id}`)) {
+    hiddenMovies.push(`${mediaType}_${id}`);
     localStorage.setItem('hiddenMovies', JSON.stringify(hiddenMovies));
+    hiddenKeys.add(`${mediaType}_${id}`);
     
-    const key = \`${mediaType}_${id}\`;
+    const key = `${mediaType}_${id}`;
     const visibleItems = Array.from(gridElement.querySelectorAll('.karta'))
-      .map(el => {
-        const btn = el.querySelector('button[type="button"]');
-        if (btn) {  try {
-          const cardContent = btn.innerHTML;
-          const match = cardContent.match(/(\d+)/);
-          const foundId = match ? parseInt(match[1]) : null;
-          
-          if (foundId) {
-            const mediaTypeMatch = cardContent.match(/movie|tv/gi);
-            const type = mediaTypeMatch ? mediaTypeMatch[0].toLowerCase() : 'movie';
-            return \`${type}_${foundId}\` !== key ? el.previousElementSibling || null : null;
-          }
-        } catch {
-          return null;
+      .filter(el => {
+        if (el.dataset.id === String(id) && el.dataset.mediaType === mediaType) {
+          return false; // ukryta karta - pomiń
         }
-      })
-      .filter(Boolean);
+        return true;
+      });
       
     gridElement.replaceChildren(...visibleItems);
   }
 }
 
-// ===========================================================================let myRatings = {};
+// ===========================================================================
 
-// Pozycje, które znikają z listy "Popularne": obejrzane i ocenione (klucze "movie_123").
-// Ich miejsce zajmują kolejne popularne filmy.
+// Własne oceny chęci obejrzenia zalogowanego użytkownika: {"movie_123": 4, ...}.
+// Służą do plakietki na kartach i do sortowania "Moja chęć obejrzenia".
+let myRatings = {};
+
+// Pozycje, które znikają z listy "Popularne": obejrzane, ocenione oraz ukryte ręcznie.
+// Klucze mają postać "movie_123" / "tv_123". Ich miejsce zajmują kolejne popularne filmy.
 let hiddenKeys = new Set();
 
 // Tyle popularnych filmów pokazujemy po odfiltrowaniu
@@ -205,7 +205,7 @@ async function loadMyRatings() {
   const loggedIn = window.mfFirebase && window.mfFirebase.auth.currentUser;
   if (!window.mfPersonal || !loggedIn) {
     myRatings = {};
-    hiddenKeys = new Set();
+    hiddenKeys = new Set(JSON.parse(localStorage.getItem('hiddenMovies') || '[]'));
     return;
   }
   try {
@@ -217,6 +217,7 @@ async function loadMyRatings() {
     hiddenKeys = new Set([
       ...Object.keys(ratings),
       ...watched.map((item) => `${item.mediaType}_${item.id}`),
+      ...JSON.parse(localStorage.getItem('hiddenMovies') || '[]'),
     ]);
   } catch (error) {
     // zostają poprzednie dane albo ich brak
@@ -240,7 +241,7 @@ function renderList() {
     visible = visible.slice(0, POPULAR_LIMIT);
   }
 
-  gridElement.replaceChildren(...visible.map(createMovieCard));
+  gridElement.replaceChildren(...visible.map(createMovieCardWithHideButton));
   showMessage(visible.length ? "" : "Nie znaleziono żadnych wyników.");
 }
 
@@ -303,7 +304,7 @@ async function showWatchedTab() {
     if (activeTab !== "watched") {
       return; // w międzyczasie przeszliśmy do innej zakładki
     }
-    gridElement.replaceChildren(...items.map(createMovieCard));
+    gridElement.replaceChildren(...items.map(createMovieCardWithHideButton));
     showMessage(items.length ? "" : "Nie masz jeszcze obejrzanych pozycji.");
   } catch (error) {
     showMessage("Nie udało się wczytać historii. Spróbuj ponownie.");
@@ -357,7 +358,7 @@ async function showWantList() {
       .filter((item) => !watchedKeys.has(`${item.mediaType}_${item.id}`))
       .sort((a, b) => b.rating - a.rating || b.updatedAt - a.updatedAt);
 
-    gridElement.replaceChildren(...items.map(createMovieCard));
+    gridElement.replaceChildren(...items.map(createMovieCardWithHideButton));
     showMessage(items.length ? "" : "Lista jest pusta. Oceń chęć obejrzenia filmu (1-5), a pojawi się tutaj.");
   } catch (error) {
     showMessage("Nie udało się wczytać listy. Spróbuj ponownie.");
@@ -616,7 +617,7 @@ async function showFamilyList() {
     if (activeTab !== "lists" || activeList !== "family") {
       return;
     }
-    gridElement.replaceChildren(...items.map(createMovieCard));
+    gridElement.replaceChildren(...items.map(createMovieCardWithHideButton));
     showMessage(items.length ? "" : 'Lista jest pusta. Otwórz film i dotknij "+ Rodzina", żeby go tu dodać.');
   } catch (error) {
     showMessage("Nie udało się wczytać listy rodzinnej. Spróbuj ponownie.");

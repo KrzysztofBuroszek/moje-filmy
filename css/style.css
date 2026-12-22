@@ -101,7 +101,8 @@ main h2 {
 }
 
 .karta {
-  /* karta jest przyciskiem, więc zerujemy jego domyślny wygląd */
+  /* karta jest klikalnym elementem, więc zerujemy domyślny wygląd */
+  position: relative; /* dla absolutnie umieszczonego przycisku Ukryj */
   display: block;
   width: 100%;
   padding: 0;
@@ -130,6 +131,32 @@ main h2 {
   margin: 0;
   padding: 8px 10px;
   font-size: 0.9rem;
+}
+
+/* przycisk ukrywania karty (poza klawiaturą karty) */
+.karta-ukryj {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: var(--zaokraglenie);
+  cursor: pointer;
+}
+
+.karta-ukryj:hover {
+  background: rgba(0, 0, 0, 0.9);
+}
+
+.karta-ukryj:focus-visible,
+.karta:focus-visible {
+  outline: 2px solid var(--kolor-akcentu);
+  outline-offset: 2px;
 }
 
 /* ---------- Wyszukiwarka ---------- */
