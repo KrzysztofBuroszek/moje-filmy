@@ -34,7 +34,7 @@ function showMessage(text) {
 
 // Tworzy jedną kartę filmu. Karta jest przyciskiem, więc da się ją dotknąć palcem i obsłużyć z klawiatury.
 // Używamy textContent, żeby dane z zewnątrz nie mogły wstrzyknąć kodu.
-function createMovieCardWithHideButton(movie) {
+function createMovieCardWithHideButton(movie, showHide = false) {
   const card = document.createElement("div");
   card.className = "karta";
   card.setAttribute("role", "button");
@@ -42,6 +42,9 @@ function createMovieCardWithHideButton(movie) {
   card.setAttribute("aria-label", `Szczegóły: ${movie.title}`);
   card.addEventListener("click", () => openDetails(movie.id, movie.mediaType));
   card.addEventListener("keydown", (e) => {
+    // ignoruj klawisze, gdy fokus jest na wewnętrznym przycisku (Ukryj) -
+    // inaczej Enter/Space na Ukryj otworzyłby też szczegóły filmu
+    if (e.target !== card) return;
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       openDetails(movie.id, movie.mediaType);
@@ -81,21 +84,27 @@ function createMovieCardWithHideButton(movie) {
     poster.appendChild(badge);
   }
 
-    // Przycisk ukrywania filmu z listy popularnej
-  const hideButton = document.createElement("button");
-  hideButton.type = "button";
-  hideButton.className = "karta-ukryj";
-  hideButton.textContent = "Ukryj";
-  hideButton.addEventListener("click", (e) => {
-    e.stopPropagation(); // zapobiega otwarcie karty po kliknięciu w ukryj
-    if (confirm(`Czy na pewno chcesz ukryć "${movie.title}" z listy popularnej?`)) {
-      markMovieAsHidden(movie.mediaType, movie.id);
-    }
-  });
+    // Przycisk ukrywania filmu - pokazany tylko na liście Popularne
+  let hideButton = null;
+  if (showHide) {
+    hideButton = document.createElement("button");
+    hideButton.type = "button";
+    hideButton.className = "karta-ukryj";
+    hideButton.textContent = "Ukryj";
+    hideButton.setAttribute("aria-label", `Ukryj "${movie.title}" z listy popularnej`);
+    hideButton.addEventListener("click", (e) => {
+      e.stopPropagation(); // zapobiega otwarcie karty po kliknięciu w ukryj
+      if (confirm(`Czy na pewno chcesz ukryć "${movie.title}" z listy popularnej?`)) {
+        markMovieAsHidden(movie.mediaType, movie.id);
+        if (searchHeading === "Popularne") renderList(); // dobij siatkę do POPULAR_LIMIT
+      }
+    });
+  }
 
   card.dataset.id = movie.id;
   card.dataset.mediaType = movie.mediaType;
-  card.append(poster, title, hideButton);
+  card.append(poster, title);
+  if (hideButton) card.append(hideButton);
   return card;
 }
 
@@ -241,7 +250,7 @@ function renderList() {
     visible = visible.slice(0, POPULAR_LIMIT);
   }
 
-  gridElement.replaceChildren(...visible.map(createMovieCardWithHideButton));
+  gridElement.replaceChildren(...visible.map((item) => createMovieCardWithHideButton(item, popularView)));
   showMessage(visible.length ? "" : "Nie znaleziono żadnych wyników.");
 }
 

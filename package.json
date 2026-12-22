@@ -1,0 +1,23 @@
+{
+  "name": "moje-filmy-cloned",
+  "version": "1.0.0",
+  "description": "https://krzysztofburoszek.github.io/moje-filmy/",
+  "main": "index.js",
+  "scripts": {
+    "test": "node tests/ukryj.js",
+    "test:browser": "playwright install chromium"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KrzysztofBuroszek/moje-filmy.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/KrzysztofBuroszek/moje-filmy/issues"
+  },
+  "homepage": "https://github.com/KrzysztofBuroszek/moje-filmy#readme",
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}

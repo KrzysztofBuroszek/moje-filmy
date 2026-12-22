@@ -1,0 +1,10 @@
+#!/bin/sh
+# Automatyczny tester przed wypchnięciem do GitHub.
+# Blokuje push, jeśli testy „Ukryj” nie przechodzą.
+# Po świeżym klonie: cp pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
+npm test || {
+  echo ""
+  echo "❌ Testy nie przeszły — push anulowany."
+  echo "   Napraw problemy (lub uruchom 'npm test' ręcznie) i spróbuj ponownie."
+  exit 1
+}
