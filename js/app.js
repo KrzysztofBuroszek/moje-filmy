@@ -34,7 +34,7 @@ function showMessage(text) {
 
 // Tworzy jedną kartę filmu. Karta jest przyciskiem, więc da się ją dotknąć palcem i obsłużyć z klawiatury.
 // Używamy textContent, żeby dane z zewnątrz nie mogły wstrzyknąć kodu.
-function createMovieCard(movie) {
+function createMovieCardWithHideButton(movie) {
   const card = document.createElement("button");
   card.type = "button";
   card.className = "karta";
@@ -73,13 +73,57 @@ function createMovieCard(movie) {
     poster.appendChild(badge);
   }
 
-  card.append(poster, title);
+    // Przycisk ukrywania filmu z listy popularnej
+  const hideButton = document.createElement("button");
+  hideButton.type = "button";
+  hideButton.className = "karta-ukryj";
+  hideButton.textContent = "Ukryj";
+  hideButton.addEventListener("click", (e) => {
+    e.stopPropagation(); // zapobiega otwarcie karty po kliknięciu w ukryj
+    if (confirm(\`Czy na pewno chcesz ukryć "${movie.title}" z listy popularnej?\`)) {
+      markMovieAsHidden(movie.mediaType, movie.id);
+    }
+  });
+
+  card.append(poster, title, hideButton);
   return card;
 }
 
 // Własne oceny chęci obejrzenia zalogowanego użytkownika: {"movie_123": 4, ...}.
 // Służą do plakietki na kartach i do sortowania "Moja chęć obejrzenia".
-let myRatings = {};
+// ===========================================================================
+
+function markMovieAsHidden(mediaType, id) {
+  const hiddenMovies = JSON.parse(localStorage.getItem('hiddenMovies') || '[]');
+  if (!hiddenMovies.includes(\`${mediaType}_${id}\`)) {
+    hiddenMovies.push(\`${mediaType}_${id}\`);
+    localStorage.setItem('hiddenMovies', JSON.stringify(hiddenMovies));
+    
+    const key = \`${mediaType}_${id}\`;
+    const visibleItems = Array.from(gridElement.querySelectorAll('.karta'))
+      .map(el => {
+        const btn = el.querySelector('button[type="button"]');
+        if (btn) {  try {
+          const cardContent = btn.innerHTML;
+          const match = cardContent.match(/(\d+)/);
+          const foundId = match ? parseInt(match[1]) : null;
+          
+          if (foundId) {
+            const mediaTypeMatch = cardContent.match(/movie|tv/gi);
+            const type = mediaTypeMatch ? mediaTypeMatch[0].toLowerCase() : 'movie';
+            return \`${type}_${foundId}\` !== key ? el.previousElementSibling || null : null;
+          }
+        } catch {
+          return null;
+        }
+      })
+      .filter(Boolean);
+      
+    gridElement.replaceChildren(...visibleItems);
+  }
+}
+
+// ===========================================================================let myRatings = {};
 
 // Pozycje, które znikają z listy "Popularne": obejrzane i ocenione (klucze "movie_123").
 // Ich miejsce zajmują kolejne popularne filmy.
