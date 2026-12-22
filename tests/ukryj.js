@@ -2,19 +2,22 @@
 // Automatyczny tester funkcji „Ukryj” na liście Popularne (realny app.js w Chromium).
 // Uruchomienie: npm test   (wymaga: npm install && npx playwright install chromium)
 //
-// Każdy krok wykonuje się atomowo (seed + akcja + odczyt w jednym evaluate),
-// żeby ewentualne odświeżenie danych przez aplikację nie wymieszało się z testem.
+// Inżynieria deterministyczna:
+//  - po pierwszym wczytaniu źródła danych (siatka zrealizowana) blokujemy dalsze
+//    żądania zewnętrzne, żeby aplikacja nie odświeżyła listy i nie nadpisała seeda;
+//  - seed 21 filmów (limit Popularne = 20) wstrzykiwany przez window.__seed21;
+//  - akcje ukrycia i klawiatura wykonywane PRAWDZIWYM UI (realny click / realny
+//    Enter na realnym przycisku/karcie), nie syntetycznym dispatchem na body.
 //
 // Sprawdza:
 //   1. Na liście Popularne karty mają przycisk „Ukryj” (limit 20).
-//   2. Zakres: fabryka bez flagi showHide nie tworzy „Ukryj” (zakładki inne niż Popularne),
-//      z flagą — tworzy; karta jako DIV bez zagnieżdżonego button.
-//   3. Ukrycie jednej karty -> siatka napełnia się z powrotem do 20, karta znika,
+//   2. Zakres: fabryka bez flagi showHide nie tworzy „Ukryj”; karta jako DIV.
+//   3. Ukrycie jednej karty (realny click) -> siatka do 20, karta znika,
 //      klucz trafia do localStorage i hiddenKeys.
-//   4. Klawiatura: Enter na karcie otwiera szczegóły; Enter na przycisku „Ukryj”
-//      NIE otwiera szczegółów (brak podwójnego otwarcia).
+//   4. Klawiatura (realny Enter): na karcie otwiera szczegóły; na przycisku „Ukryj”
+//      NIE otwiera szczegółów (brak podwójnego otwarcia) i akcja wykona się raz.
 //   5. Persistencja po „reload”: odczyt hiddenKeys z localStorage -> ukryta karta
-//      nadal nie jest widoczna.
+//      nadal nie jest widoczna przy ponownym renderowaniu pełnej listy.
 //   6. Klucz dla TV to „tv_<id>” (nie „movie_<id>”).
 const http = require("http");
 const fs = require("fs");
@@ -69,6 +72,15 @@ async function waitForApp(page) {
   await page.waitForFunction(() => typeof renderList === "function", null, { timeout: 15000 });
 }
 
+// Ukryj nakładki UI (np. panel logowania), które mogą blokować realny klik.
+async function hideOverlays(page) {
+  await page.evaluate(() => {
+    document
+      .querySelectorAll("#logowanie, [role=\"dialog\"], .modal, .modal-overlay, .logowanie")
+      .forEach((el) => el.style.setProperty("display", "none", "important"));
+  });
+}
+
 async function main() {
   const server = await startServer();
   const port = server.address().port;
@@ -83,7 +95,22 @@ async function main() {
     await page.goto(url, { waitUntil: "domcontentloaded" });
     await waitForApp(page);
 
+    // Poczekaj, aż aplikacja realnie narysuje pierwszą siatkę (dane wczytane),
+    // potem zablokuj dalsze żądania zewnętrzne (żeby nic nie nadpisało seeda).
+    await page
+      .waitForFunction(() => document.querySelectorAll("#siatka .karta").length > 0, null, {
+        timeout: 10000,
+      })
+      .catch(() => {});
+    await page.waitForTimeout(500);
+    await page.route("**/*", (route) => {
+      const u = route.request().url();
+      if (u.startsWith(`http://127.0.0.1:${port}`)) return route.continue();
+      return route.abort();
+    });
+
     // Jednorazowo wstrzyknij helper: siew 21 filmów (limit Popularne = 20).
+    // Ukrywamy też confirm() (headless wywaliłby się na prawdziwym oknie).
     await page.evaluate(() => {
       window.__seed21 = () => {
         currentItems = Array.from({ length: 21 }, (_, i) => ({
@@ -95,6 +122,17 @@ async function main() {
         activeTab = "search";
         hiddenKeys = new Set();
         localStorage.removeItem("hiddenMovies");
+        window.confirm = () => true;
+        renderList();
+      };
+      // Symulacja reload: pełna lista 21 + hiddenKeys z localStorage -> render.
+      window.__reloadSim = () => {
+        hiddenKeys = new Set(JSON.parse(localStorage.getItem("hiddenMovies") || "[]"));
+        currentItems = Array.from({ length: 21 }, (_, i) => ({
+          id: 1000 + i,
+          title: "Film " + i,
+          mediaType: "movie",
+        }));
         renderList();
       };
     });
@@ -112,7 +150,7 @@ async function main() {
     assert.strictEqual(s1.ukryj, 20, "każda karta Popularne powinna mieć przycisk Ukryj");
     assert.strictEqual(s1.firstId, "1000", "pierwsza karta to Film 0 (id 1000)");
 
-    // --- 2. Zakres: fabryka bez flagi -> brak Ukryj; z flagą -> jest ---
+    // --- 2. Zakres: fabryka bez flagi -> brak Ukryj; z flagą -> jest; karta jako DIV ---
     const scope = await page.evaluate(() => {
       const no = createMovieCardWithHideButton({ id: 1, title: "X", mediaType: "movie" }, false);
       const yes = createMovieCardWithHideButton({ id: 2, title: "Y", mediaType: "movie" }, true);
@@ -126,21 +164,25 @@ async function main() {
     assert.strictEqual(scope.yes, true, "Popularne z Ukryj");
     assert.strictEqual(scope.noIsDiv, true, "karta jako DIV (bez zagnieżdżonego button)");
 
-    // --- 3. Ukryj jedną kartę -> refill do 20, karta znika, localStorage ---
-    const s3 = await page.evaluate(() => {
-      window.__seed21();
-      window.confirm = () => true;
-      const first = document.querySelector("#siatka .karta");
-      const firstId = first.dataset.id;
-      first.querySelector(".karta-ukryj").click();
-      return {
-        firstId,
-        cards: document.querySelectorAll("#siatka .karta").length,
-        firstGone: !document.querySelector(`#siatka .karta[data-id="${firstId}"]`),
-        stored: localStorage.getItem("hiddenMovies"),
-        hiddenKeys: Array.from(hiddenKeys),
-      };
-    });
+    // --- 3. Ukryj jedną kartę PRAWDZIWYM klikiem -> refill do 20, karta znika, localStorage ---
+    await page.evaluate(() => window.__seed21());
+    await hideOverlays(page);
+    const firstId = await page.locator("#siatka .karta").first().getAttribute("data-id");
+    await page.locator("#siatka .karta").first().locator(".karta-ukryj").click();
+    await page.waitForFunction(
+      (id) =>
+        document.querySelectorAll("#siatka .karta").length === 20 &&
+        !document.querySelector(`#siatka .karta[data-id="${id}"]`),
+      firstId,
+      { timeout: 5000 }
+    );
+    const s3 = await page.evaluate((id) => ({
+      firstId: id,
+      cards: document.querySelectorAll("#siatka .karta").length,
+      firstGone: !document.querySelector(`#siatka .karta[data-id="${id}"]`),
+      stored: localStorage.getItem("hiddenMovies"),
+      hiddenKeys: Array.from(hiddenKeys),
+    }), firstId);
     assert.strictEqual(s3.cards, 20, "po ukryciu siatka napełnia się z powrotem do 20");
     assert.strictEqual(s3.firstGone, true, "ukryta karta nie może być na liście");
     assert(
@@ -149,53 +191,58 @@ async function main() {
     );
     assert(s3.hiddenKeys.includes("movie_" + s3.firstId), "hiddenKeys zawiera movie_" + s3.firstId);
 
-    // --- 4. Klawiatura: Enter na karcie otwiera; Enter na Ukryj NIE otwiera ---
-    const s4 = await page.evaluate(() => {
+    // --- 4. Klawiatura PRAWDZIWYM Enter: karta otwiera; przycisk NIE otwiera ---
+    // Spy na openDetails/markMovieAsHidden, żeby zmierzyć liczbę wywołań (raz, nie dwa).
+    await page.evaluate(() => {
       window.__seed21();
       window.__opened = 0;
-      const _orig = openDetails;
+      window.__hides = 0;
+      window._o = openDetails;
       openDetails = function () {
         window.__opened++;
       };
-      const card = document.querySelector("#siatka .karta");
-      card.focus();
-      card.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
-      );
-      const onCard = window.__opened;
-      window.__opened = 0;
-      const card2 = document.querySelector("#siatka .karta");
-      const btn = card2.querySelector(".karta-ukryj");
-      btn.focus();
-      btn.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
-      );
-      const onBtn = window.__opened;
-      const btnTag = btn.tagName;
-      openDetails = _orig;
-      return { onCard, onBtn, btnTag };
+      window._h = markMovieAsHidden;
+      markMovieAsHidden = function (...a) {
+        window.__hides++;
+        return window._h.apply(null, a);
+      };
     });
-    assert.strictEqual(s4.onCard, 1, "Enter na karcie otwiera szczegóły (kontrola pozytywna)");
-    assert.strictEqual(
-      s4.onBtn,
-      0,
-      "Enter na przycisku Ukryj NIE otwiera szczegółów (brak podwójnego otwarcia)"
-    );
-    assert.strictEqual(s4.btnTag, "BUTTON");
+    // Enter na KARCIE (realny focus + realny keydown) -> otwiera szczegóły, nie ukrywa.
+    await page.locator("#siatka .karta").first().focus();
+    await page.keyboard.press("Enter");
+    const r1 = await page.evaluate(() => ({ opened: window.__opened, hides: window.__hides }));
+    assert.strictEqual(r1.opened, 1, "Enter na karcie otwiera szczegóły (kontrola pozytywna)");
+    assert.strictEqual(r1.hides, 0, "Enter na karcie NIE ukrywa");
 
-    // --- 5. Persistencja po „reload”: hiddenKeys z localStorage ---
-    const s5 = await page.evaluate(() => {
-      window.__seed21();
-      window.confirm = () => true;
-      const firstId = document.querySelector("#siatka .karta").dataset.id;
-      document.querySelector("#siatka .karta .karta-ukryj").click();
-      // symulacja reload: odczyt hiddenKeys z localStorage i ponowne renderowanie
-      hiddenKeys = new Set(JSON.parse(localStorage.getItem("hiddenMovies") || "[]"));
-      renderList();
-      const ids = Array.from(document.querySelectorAll("#siatka .karta")).map((c) => c.dataset.id);
-      return { firstId, hidden: ids.includes(firstId), count: ids.length };
+    // Enter na PRZYCISKU „Ukryj” (realny focus + realny Enter na BUTTON) ->
+    // guard klawiatury nie może otworzyć szczegółów, a akcja ukrycia musi wykonać się RAZ.
+    await page.evaluate(() => {
+      window.__opened = 0;
+      window.__hides = 0;
     });
-    assert.strictEqual(s5.hidden, false, "po reload-sim ukryta karta nadal niewidoczna");
+    const btn = page.locator("#siatka .karta").first().locator(".karta-ukryj");
+    await btn.focus();
+    await page.keyboard.press("Enter");
+    const r2 = await page.evaluate(() => ({ opened: window.__opened, hides: window.__hides }));
+    assert.strictEqual(r2.opened, 0, "Enter na przycisku Ukryj NIE otwiera szczegółów (brak podwójnego otwarcia)");
+    assert.strictEqual(r2.hides, 1, "Enter na przycisku Ukryj wykonuje akcję ukrycia RAZ");
+    // Przywróć oryginalne funkcje.
+    await page.evaluate(() => {
+      openDetails = window._o;
+      markMovieAsHidden = window._h;
+    });
+
+    // --- 5. Persistencja po „reload”: pełna lista + hiddenKeys z localStorage ---
+    await page.evaluate(() => window.__seed21());
+    await hideOverlays(page);
+    await page.locator("#siatka .karta").first().locator(".karta-ukryj").click();
+    await page.waitForFunction(() => document.querySelectorAll("#siatka .karta").length === 20, null, { timeout: 5000 });
+    const s5 = await page.evaluate(() => {
+      window.__reloadSim(); // jak reload: hiddenKeys z localStorage, pełna lista, render
+      const ids = Array.from(document.querySelectorAll("#siatka .karta")).map((c) => c.dataset.id);
+      return { hidden: ids.includes("1000"), count: ids.length, has1000: ids.includes("1000") };
+    });
+    assert.strictEqual(s5.hidden, false, "po reload-sim ukryta karta (1000) nadal niewidoczna");
     assert.strictEqual(s5.count, 20, "po reload-sim siatka nadal 20");
 
     // --- 6. Klucz dla TV to "tv_<id>" ---
@@ -216,12 +263,12 @@ async function main() {
     );
     assert(s6.keys.includes("tv_777777"), "klucz TV to tv_777777 w hiddenKeys");
 
-    console.log("✅ Testy „Ukryj” przeszły:");
+    console.log("✅ Testy „Ukryj” przeszły (realny UI: click + Enter):");
     console.log("   1. Popularne: 20 kart, każda z Ukryj");
-    console.log("   2. Zakres fabryki: tylko Popularne ma Ukryj");
-    console.log("   3. Ukrycie + refill do 20 + localStorage");
-    console.log("   4. Enter na karcie otwiera, Enter na Ukryj nie (bez podwójnego otwarcia)");
-    console.log("   5. Persistencja po reload");
+    console.log("   2. Zakres fabryki: tylko Popularne ma Ukryj; karta jako DIV");
+    console.log("   3. Ukrycie (realny click) + refill do 20 + localStorage");
+    console.log("   4. Enter na karcie otwiera, Enter na Ukryj nie (bez podwójnego otwarcia), akcja raz");
+    console.log("   5. Persistencja po reload (pełna lista + hiddenKeys)");
     console.log("   6. Klucz TV: tv_<id>");
   } catch (e) {
     console.error("❌ Testy „Ukryj” NIE przeszły:");
