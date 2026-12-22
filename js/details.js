@@ -244,6 +244,10 @@ function createFamilyButton(item, mediaType) {
         await window.mfFamily.removeItem(item.id, mediaType);
       } else {
         await window.mfFamily.addItem(item, mediaType);
+        // dodanie na listę rodzinną też usuwa pozycję z listy popularnej
+        if (typeof window.mfHideMovie === "function") {
+          window.mfHideMovie(mediaType, item.id);
+        }
       }
       onList = !onList;
       showBarMessage("");
@@ -399,11 +403,38 @@ function createBackButton() {
   return button;
 }
 
-// Dolny pasek w zasięgu kciuka: ocena chęci obejrzenia oraz przyciski Wróć, Obejrzane i Rodzina
+// Przycisk "Ukryj" w dolnym pasku szczegółów: usuwa pozycję z listy popularnej
+// (ta sama logika co przycisk "Ukryj" na karcie). Po ukryciu zamyka szczegóły,
+// żeby od razu zobaczyć, że pozycji nie ma na liście.
+function createHideButton(item, mediaType) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "przycisk-obejrzane przycisk-ukryj";
+  const title = item.title || item.name;
+  button.textContent = "Ukryj";
+  button.setAttribute("aria-label", `Ukryj "${title}" z listy popularnej`);
+  button.addEventListener("click", () => {
+    if (!window.confirm(`Czy na pewno chcesz ukryć "${title}" z listy popularnej?`)) {
+      return;
+    }
+    if (typeof window.mfHideMovie === "function") {
+      window.mfHideMovie(mediaType, item.id);
+    }
+    closeDetails();
+  });
+  return button;
+}
+
+// Dolny pasek w zasięgu kciuka: ocena chęci obejrzenia oraz przyciski Wróć, Obejrzane, Rodzina i Ukryj
 function renderActionBar(item, mediaType) {
   const row = document.createElement("div");
   row.className = "pasek-rzad";
-  row.append(createBackButton(), createWatchedButton(item, mediaType), createFamilyButton(item, mediaType));
+  row.append(
+    createBackButton(),
+    createWatchedButton(item, mediaType),
+    createFamilyButton(item, mediaType),
+    createHideButton(item, mediaType)
+  );
   detailsBarElement.replaceChildren(createRatingSection(item, mediaType), row);
 }
 

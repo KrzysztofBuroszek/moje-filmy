@@ -229,6 +229,13 @@
   margin: 0;
 }
 
+/* przycisk "Ukryj" w dolnym pasku szczegółów (kolor ostrzegawczy) */
+.pasek-rzad .przycisk-ukryj {
+  flex: 1;
+  color: #ff8a80;
+  border-color: #ff8a80;
+}
+
 /* Przełącznik list w zakładce Moje listy (Chcę zobaczyć / Oczekujące) */
 .przelacznik {
   display: flex;

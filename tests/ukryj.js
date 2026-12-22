@@ -263,6 +263,99 @@ async function main() {
     );
     assert(s6.keys.includes("tv_777777"), "klucz TV to tv_777777 w hiddenKeys");
 
+    // --- 7. Przycisk "Ukryj" w ekranie szczegółów (dolny pasek) ---
+    await page.evaluate(() => {
+      // stabilny stub listy rodzinnej (bez Firebase): get/hasItem/addItem/removeItem
+      window.__familyAdds = 0;
+      window.__familyStub = {
+        get: async () => ({ code: "TEST", name: "Test", memberCount: 1 }),
+        hasItem: async () => false,
+        addItem: async () => { window.__familyAdds += 1; },
+        removeItem: async () => {},
+        listItems: async () => [],
+        create: async () => "TEST",
+        join: async () => {},
+        leave: async () => {},
+      };
+      Object.defineProperty(window, "mfFamily", {
+        configurable: true,
+        get: () => window.__familyStub,
+        set: () => {}, // ignorujemy ewentualne nadpisanie przez family.js
+      });
+      // dane szczegółów bez zewnętrznych żądań (tester blokuje je)
+      window.fetchDetails = async () => ({
+        id: 1000,
+        title: "Film Test",
+        mediaType: "movie",
+        poster_path: null,
+        overview: "Opis testowy.",
+        release_date: "2020-01-01",
+        credits: { cast: [] },
+      });
+      window.fetchWatchProviders = async () => null;
+      window.__seed21(); // czyści ukryte i buduje 20 kart (pierwsza: 1000)
+    });
+    await hideOverlays(page);
+    await page.locator("#siatka .karta").first().locator(".karta-tytul").click();
+    await page.waitForSelector("#szczegoly:not([hidden]) .przycisk-ukryj", { timeout: 5000 });
+    const s7a = await page.evaluate(() => {
+      const btn = document.querySelector("#szczegoly .przycisk-ukryj");
+      return {
+        ukryj: !!btn,
+        label: btn ? btn.textContent : null,
+        inBar: !!btn && btn.closest("#szczegoly-pasek-przyciski") !== null,
+        rodzina: !!document.querySelector("#szczegoly .przycisk-rodzina"),
+      };
+    });
+    assert.strictEqual(s7a.ukryj, true, "ekran szczegółów ma przycisk Ukryj w dolnym pasku");
+    assert.strictEqual(s7a.label, "Ukryj", "przycisk nazywa się Ukryj");
+    assert.strictEqual(s7a.inBar, true, "przycisk Ukryj jest w dolnym pasku przycisków");
+    assert.strictEqual(s7a.rodzina, true, "ekran szczegółów ma też przycisk Rodzina");
+
+    // realny click na Ukryj (confirm zastąpiony przez __seed21 na true)
+    await page.locator("#szczegoly .przycisk-ukryj").click();
+    await page.waitForFunction(() => document.querySelector("#szczegoly").hidden, null, { timeout: 5000 });
+    const s7b = await page.evaluate(() => ({
+      detailsHidden: document.querySelector("#szczegoly").hidden,
+      cardGone: !document.querySelector('#siatka .karta[data-id="1000"]'),
+      stored: localStorage.getItem("hiddenMovies"),
+    }));
+    assert.strictEqual(s7b.detailsHidden, true, "po ukryciu ekran szczegółów zamyka się");
+    assert.strictEqual(s7b.cardGone, true, "ukryta pozycja znika z listy popularnej");
+    assert(s7b.stored && s7b.stored.includes("movie_1000"), "ukrycie z szczegółów zapisuje klucz movie_1000");
+
+    // --- 8. Dodanie na listę rodzinną z ekranu szczegółów też usuwa z popularnej ---
+    await page.evaluate(() => {
+      window.__seed21(); // czyści ukryte, pierwsza karta z powrotem 1000
+      window.__familyAdds = 0;
+    });
+    await hideOverlays(page);
+    await page.locator("#siatka .karta").first().locator(".karta-tytul").click();
+    await page.waitForSelector("#szczegoly:not([hidden]) .przycisk-rodzina", { timeout: 5000 });
+    const s8a = await page.evaluate(() => {
+      const btn = document.querySelector("#szczegoly .przycisk-rodzina");
+      return { label: btn ? btn.textContent : null, adds: window.__familyAdds };
+    });
+    assert.strictEqual(s8a.label, "+ Rodzina", "przycisk Rodzina startuje jako + Rodzina");
+    assert.strictEqual(s8a.adds, 0, "jeszcze nic nie dodano");
+    // realny click na "+ Rodzina" (dodanie + ukrycie z popularnej)
+    await page.locator("#szczegoly .przycisk-rodzina").click();
+    await page.waitForFunction(
+      () => document.querySelector("#szczegoly .przycisk-rodzina")?.textContent === "✓ Rodzina",
+      null,
+      { timeout: 5000 }
+    );
+    const s8b = await page.evaluate(() => ({
+      label: document.querySelector("#szczegoly .przycisk-rodzina")?.textContent,
+      adds: window.__familyAdds,
+      hidden: localStorage.getItem("hiddenMovies"),
+      cardGone: !document.querySelector('#siatka .karta[data-id="1000"]'),
+    }));
+    assert.strictEqual(s8b.label, "✓ Rodzina", "po dodaniu przycisk pokazuje ✓ Rodzina");
+    assert.strictEqual(s8b.adds, 1, "dodanie do listy rodzinnej wykonane raz");
+    assert(s8b.hidden && s8b.hidden.includes("movie_1000"), "dodanie do listy rodzinnej też ukrywa z popularnej (movie_1000)");
+    assert.strictEqual(s8b.cardGone, true, "po dodaniu do rodziny pozycja znika z listy popularnej");
+
     console.log("✅ Testy „Ukryj” przeszły (realny UI: click + Enter):");
     console.log("   1. Popularne: 20 kart, każda z Ukryj");
     console.log("   2. Zakres fabryki: tylko Popularne ma Ukryj; karta jako DIV");
@@ -270,6 +363,8 @@ async function main() {
     console.log("   4. Enter na karcie otwiera, Enter na Ukryj nie (bez podwójnego otwarcia), akcja raz");
     console.log("   5. Persistencja po reload (pełna lista + hiddenKeys)");
     console.log("   6. Klucz TV: tv_<id>");
+    console.log("   7. Przycisk Ukryj w ekranie szczegółów (dolny pasek) + zamknięcie + znika z popularnej");
+    console.log("   8. Dodanie na listę rodzinną z szczegółów też usuwa z popularnej (i wykonaje raz)");
   } catch (e) {
     console.error("❌ Testy „Ukryj” NIE przeszły:");
     console.error(e && e.message ? e.message : e);

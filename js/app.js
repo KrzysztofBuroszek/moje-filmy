@@ -95,8 +95,7 @@ function createMovieCardWithHideButton(movie, showHide = false) {
     hideButton.addEventListener("click", (e) => {
       e.stopPropagation(); // zapobiega otwarcie karty po kliknięciu w ukryj
       if (confirm(`Czy na pewno chcesz ukryć "${movie.title}" z listy popularnej?`)) {
-        markMovieAsHidden(movie.mediaType, movie.id);
-        if (searchHeading === "Popularne") renderList(); // dobij siatkę do POPULAR_LIMIT
+        window.mfHideMovie(movie.mediaType, movie.id); // dobij siatkę do POPULAR_LIMIT
       }
     });
   }
@@ -108,25 +107,40 @@ function createMovieCardWithHideButton(movie, showHide = false) {
   return card;
 }
 
-function markMovieAsHidden(mediaType, id) {
+function markMovieAsHidden(mediaType, id, removeCard = true) {
+  const key = `${mediaType}_${id}`;
   const hiddenMovies = JSON.parse(localStorage.getItem('hiddenMovies') || '[]');
-  if (!hiddenMovies.includes(`${mediaType}_${id}`)) {
-    hiddenMovies.push(`${mediaType}_${id}`);
-    localStorage.setItem('hiddenMovies', JSON.stringify(hiddenMovies));
-    hiddenKeys.add(`${mediaType}_${id}`);
-    
-    const key = `${mediaType}_${id}`;
-    const visibleItems = Array.from(gridElement.querySelectorAll('.karta'))
-      .filter(el => {
-        if (el.dataset.id === String(id) && el.dataset.mediaType === mediaType) {
-          return false; // ukryta karta - pomiń
-        }
-        return true;
-      });
-      
-    gridElement.replaceChildren(...visibleItems);
+  if (hiddenMovies.includes(key)) {
+    return;
   }
+  hiddenMovies.push(key);
+  localStorage.setItem('hiddenMovies', JSON.stringify(hiddenMovies));
+  hiddenKeys.add(key);
+  if (!removeCard) {
+    return;
+  }
+  // ukryta karta znika z bieżącej siatki; renderList uzupełni ją do limitu
+  const visibleItems = Array.from(gridElement.querySelectorAll('.karta'))
+    .filter((el) => !(el.dataset.id === String(id) && el.dataset.mediaType === mediaType));
+  gridElement.replaceChildren(...visibleItems);
 }
+
+// Ukrycie pozycji z listy popularnej - wspólne dla przycisku na karcie, ekranu
+// szczegółów i dodania do listy rodzinnej. Na Popularne siatka uzupełnia się
+// z powrotem do limitu; na innych listach pozycja zostaje (ukrywana jest tylko
+// z popularnej).
+window.mfHideMovie = (mediaType, id) => {
+  const onPopular = activeTab === "search" && searchHeading === "Popularne";
+  markMovieAsHidden(mediaType, id, onPopular);
+  if (onPopular) {
+    renderList();
+    fillPopular();
+  } else if (activeTab === "lists" && activeList === "family") {
+    showFamilyList();
+  } else if (activeTab === "watched") {
+    showWatchedTab();
+  }
+};
 
 // ===========================================================================
 
