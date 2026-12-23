@@ -33,6 +33,11 @@ if (przyciskUstawien && panelUstawien) {
     ukryjPanel(false);
   });
 
+  // Po wyborze motywu zamykamy panel, żeby zmiana była widoczna na stronie.
+  panelUstawien.addEventListener("click", function (zdarzenie) {
+    if (zdarzenie.target.closest("[data-theme-wybor]")) ukryjPanel(true);
+  });
+
   // Esc zamyka panel i wraca do zębatki.
   document.addEventListener("keydown", function (zdarzenie) {
     if (zdarzenie.key === "Escape" && !panelUstawien.hidden) {
