@@ -253,6 +253,8 @@ const SORTERS = {
   rating: (a, b) => b.rating - a.rating,
   // daty mają zapis RRRR-MM-DD, więc porównanie tekstu działa jak porównanie dat; puste idą na koniec
   date: (a, b) => b.date.localeCompare(a.date),
+  // kolejność z TMDb; pozycje bez tego indeksu (np. wyniki wyszukiwania) lądują na końcu
+  tmdb: (a, b) => (a.orderIndex ?? Number.MAX_SAFE_INTEGER) - (b.orderIndex ?? Number.MAX_SAFE_INTEGER) || b.popularity - a.popularity,
   // pozycje bez oceny idą na koniec, a równe oceny układamy według popularności
   mine: (a, b) => (myRatingOf(b) - myRatingOf(a)) || (b.popularity - a.popularity),
 };
@@ -301,10 +303,9 @@ function renderList() {
     .filter((item) => !popularView || !hiddenKeys.has(`${item.mediaType}_${item.id}`))
     // w "Top 100" pozycje ukryte ręcznie po prostu znikają
     .filter((item) => !topView || !topHiddenKeys.has(`${item.mediaType}_${item.id}`))
-  // Top 100 ma zachować kolejność z TMDb; sortujemy tylko inne zakładki.
-  if (!topView) {
-    visible = visible.sort(SORTERS[sortSelect.value] || SORTERS.popularity);
-  }
+  // Sortowanie działa także na Top 100: "tmdb" zachowuje kolejność z TMDb,
+  // pozostałe sortują listę po wybranym kryterium.
+  visible = visible.sort(SORTERS[sortSelect.value] || SORTERS.popularity);
   if (popularView) {
     visible = visible.slice(0, POPULAR_LIMIT);
   }
@@ -333,6 +334,9 @@ async function showMovies(heading, loadMovies) {
   }
 }
 
+// Sortowanie zachowuje stan Szukaj i po każdym powrocie na Top 100 wraca do kolejności TMDb.
+let searchSortValue = sortSelect.value;
+
 // Przełącza zakładkę: podświetla ją i pokazuje albo chowa wyszukiwarkę z filtrami
 function setActiveTab(tab) {
   activeTab = tab;
@@ -340,10 +344,19 @@ function setActiveTab(tab) {
   topTab.classList.toggle("aktywna", tab === "top");
   watchedTab.classList.toggle("aktywna", tab === "watched");
   listsTab.classList.toggle("aktywna", tab === "lists");
-  // Top 100 ma stały porządek z TMDb, więc sortowanie jest wtedy nieaktywne
-  sortSelect.disabled = tab === "top";
+  if (tab === "top") {
+    // zapisz sortowanie Szukaj i użyj kolejności TMDb na Top 100
+    searchSortValue = sortSelect.value;
+    sortSelect.value = "tmdb";
+    sortSelect.disabled = false;
+  } else if (tab === "search") {
+    sortSelect.value = searchSortValue;
+    sortSelect.disabled = false;
+  } else {
+    sortSelect.disabled = true;
+  }
   searchForm.hidden = tab !== "search";
-  filtersElement.hidden = tab !== "search";
+  filtersElement.hidden = tab !== "search" && tab !== "top";
   // przełącznik list i pole Oczekujących są tylko w zakładce Moje listy
   listSwitch.hidden = tab !== "lists";
   pendingBox.hidden = true; // showListsTab pokaże je, gdy aktywna jest lista Oczekujące
