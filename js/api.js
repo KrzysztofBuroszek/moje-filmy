@@ -85,7 +85,8 @@ async function fetchTopRatedMovies(pageCount = 5) {
     for (const item of data.results) {
       if (!seen.has(item.id)) {
         seen.add(item.id);
-        items.push(normalizeItem(item, "movie"));
+        // orderIndex zachowuje kolejność z TMDb dla sortowania "tmdb"
+        items.push({ ...normalizeItem(item, "movie"), orderIndex: items.length });
       }
     }
   }

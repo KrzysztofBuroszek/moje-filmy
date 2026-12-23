@@ -61,7 +61,7 @@ function startServer() {
   });
 }
 
-function tmdbPage(firstId, count) {
+function tmdbPage(firstId, count, offset = 0) {
   return {
     page: 1,
     results: Array.from({ length: count }, (_, index) => {
@@ -73,7 +73,7 @@ function tmdbPage(firstId, count) {
         // popularność globalnie malejąca z numerem tytułu, więc sortowanie po popularności
         // daje ten sam pierwszy tytuł na każdej stronie i nie "rozjeżdża" kolejności
         popularity: 1000000 - id,
-        vote_average: (id - firstId) / 10, // rosnące, więc sortowanie po ocenie też by je zmieniło
+        vote_average: (id - (firstId - offset * 20)) / 10, // rosnące globalnie, więc sortowanie po ocenie miażdży kolejność stron
         release_date: "2020-01-01",
       };
     }),
@@ -96,7 +96,7 @@ async function main() {
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify(tmdbPage(1000 + offset, 20)),
+      body: JSON.stringify(tmdbPage(1000 + offset, 20, offset)),
     });
   });
   await page.route("**/movie/top_rated*", (route) => {
@@ -105,7 +105,7 @@ async function main() {
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify(tmdbPage(2000 + offset, 20)),
+      body: JSON.stringify(tmdbPage(2000 + offset, 20, offset)),
     });
   });
 
@@ -114,7 +114,7 @@ async function main() {
     await page.waitForFunction(
       () => document.querySelectorAll("#siatka .karta").length === 20,
       null,
-      { timeout: 10000 }
+      { timeout: 10000, polling: 100 }
     );
     // Ekran logowania zasłania aplikację, ale dane są już narysowane; test działa
     // na UI pod gołym textem, więc tylko na czas kliknięć chowamy overlay.
@@ -129,12 +129,12 @@ async function main() {
       "start na Popularne"
     );
 
-    // --- 1. Top 100: 5 stron, 100 kart, kolejność z TMDb, sortowanie nieaktywne
+    // --- 1. Top 100: 5 stron, 100 kart, kolejność z TMDb, sortowanie aktywne
     await page.click("#zakladka-top");
     await page.waitForFunction(
       () => document.querySelectorAll("#siatka .karta").length === 100,
       null,
-      { timeout: 10000 }
+      { timeout: 10000, polling: 100 }
     );
     const s1 = await page.evaluate(() => ({
       heading: document.querySelector("#naglowek-listy").textContent,
@@ -142,6 +142,7 @@ async function main() {
       ukryj: document.querySelectorAll(".karta-ukryj").length,
       first: document.querySelector("#siatka .karta")?.dataset.id,
       last: [...document.querySelectorAll("#siatka .karta")].at(-1)?.dataset.id,
+      sort: document.querySelector("#sortowanie").value,
       sortDisabled: document.querySelector("#sortowanie").disabled,
       topActive: document.querySelector("#zakladka-top").classList.contains("aktywna"),
     }));
@@ -150,10 +151,71 @@ async function main() {
     assert.strictEqual(s1.ukryj, 100, "każda karta Top 100 ma Ukryj");
     assert.strictEqual(s1.first, "2000", "zachowuje kolejność z TMDb (pierwszy 2000)");
     assert.strictEqual(s1.last, "2099", "zachowuje kolejność z TMDb (ostatni 2099)");
-    assert.strictEqual(s1.sortDisabled, true, "sortowanie jest nieaktywne na Top 100");
+    assert.strictEqual(s1.sort, "tmdb", "sortowanie Top 100 domyślnie pokazuje kolejność TMDb");
+    assert.strictEqual(s1.sortDisabled, false, "sortowanie jest aktywne na Top 100");
     assert.strictEqual(s1.topActive, true, "zakładka Top 100 jest aktywna");
 
-    // --- 2. Ukrycie pierwszego z Top 100 -> 99, osobny klucz w localStorage
+    // --- 2. Sortowanie i filtr działają na Top 100
+    await page.selectOption("#sortowanie", "rating");
+    await page.waitForFunction(
+      () => document.querySelector("#siatka .karta")?.dataset.id === "2099",
+      null,
+      { timeout: 5000, polling: 100 }
+    );
+    const s2sort = await page.evaluate(() => ({
+      cards: document.querySelectorAll("#siatka .karta").length,
+      first: document.querySelector("#siatka .karta")?.dataset.id,
+      last: [...document.querySelectorAll("#siatka .karta")].at(-1)?.dataset.id,
+      sort: document.querySelector("#sortowanie").value,
+      sortDisabled: document.querySelector("#sortowanie").disabled,
+      filter: document.querySelector("#filtr-rodzaj").value,
+    }));
+    assert.strictEqual(s2sort.cards, 100, "sortowanie nie zmienia liczby kart");
+    assert.strictEqual(s2sort.first, "2099", "sortowanie oceną umieszcza najwyższą ocenę na początku");
+    assert.strictEqual(s2sort.last, "2000", "sortowanie oceną kończy listę najniższą oceną");
+    assert.strictEqual(s2sort.sort, "rating", "wybrane sortowanie pozostaje wybrane");
+    assert.strictEqual(s2sort.sortDisabled, false, "sortowanie nadal jest aktywne");
+    assert.strictEqual(s2sort.filter, "all", "filtr nadal obejmuje wszystkie filmy");
+
+    // Filtr "Tylko seriale" na liście filmowej jest pusty; "Wszystkie" przywraca listę
+    await page.selectOption("#filtr-rodzaj", "tv");
+    await page.waitForFunction(
+      () => document.querySelectorAll("#siatka .karta").length === 0,
+      null,
+      { timeout: 5000, polling: 100 }
+    );
+    const s2filterEmpty = await page.evaluate(() => ({
+      cards: document.querySelectorAll("#siatka .karta").length,
+      message: document.querySelector("#komunikat").textContent,
+      messageHidden: document.querySelector("#komunikat").hidden,
+      sortDisabled: document.querySelector("#sortowanie").disabled,
+    }));
+    assert.strictEqual(s2filterEmpty.cards, 0, "filtr „Tylko seriale” odcina wszystkie filmy");
+    assert.strictEqual(s2filterEmpty.messageHidden, false, "pusty filtr pokazuje komunikat");
+    assert.match(s2filterEmpty.message, /Nie znaleziono/, "pusty filtr ma komunikat");
+    assert.strictEqual(s2filterEmpty.sortDisabled, false, "filtr nie wyłącza sortowania");
+
+    await page.selectOption("#filtr-rodzaj", "all");
+    await page.selectOption("#sortowanie", "tmdb");
+    await page.waitForFunction(
+      () => document.querySelector("#siatka .karta")?.dataset.id === "2000",
+      null,
+      { timeout: 5000, polling: 100 }
+    );
+    const s2restored = await page.evaluate(() => ({
+      cards: document.querySelectorAll("#siatka .karta").length,
+      first: document.querySelector("#siatka .karta")?.dataset.id,
+      last: [...document.querySelectorAll("#siatka .karta")].at(-1)?.dataset.id,
+      sort: document.querySelector("#sortowanie").value,
+      filter: document.querySelector("#filtr-rodzaj").value,
+    }));
+    assert.strictEqual(s2restored.cards, 100, "przywrócenie filtru i sortowania daje 100 kart");
+    assert.strictEqual(s2restored.first, "2000", "kolejność TMDb wraca po resetie sortowania");
+    assert.strictEqual(s2restored.last, "2099", "kolejność TMDb zostaje zachowana");
+    assert.strictEqual(s2restored.sort, "tmdb", "sortowanie TMDb jest znów wybrane");
+    assert.strictEqual(s2restored.filter, "all", "filtr Wszystkie jest znów wybrany");
+
+    // --- 3. Ukrycie pierwszego z Top 100 -> 99, osobny klucz w localStorage
     await page.evaluate(() => {
       window.confirm = () => true;
     });
@@ -164,7 +226,7 @@ async function main() {
         document.querySelectorAll("#siatka .karta").length === 99 &&
         !document.querySelector(`#siatka .karta[data-id="${id}"]`),
       firstIdTop,
-      { timeout: 5000 }
+      { timeout: 5000, polling: 100 }
     );
     const s2 = await page.evaluate((hiddenId) => ({
       cards: document.querySelectorAll("#siatka .karta").length,
@@ -178,12 +240,12 @@ async function main() {
     assert(s2.topStored.includes("movie_" + s2.hiddenId), "topHiddenMovies zawiera ukryty tytuł");
     assert(!s2.popularHidden || !s2.popularHidden.includes("movie_" + s2.hiddenId), "ukrycie z Top 100 nie psuje listy popularnej");
 
-    // --- 3. Powrót na Szukaj i z powrotem na Top 100: bez mieszania danych
+    // --- 4. Powrót na Szukaj i z powrotem na Top 100: bez mieszania danych
     await page.click("#zakladka-szukaj");
     await page.waitForFunction(
       () => document.querySelectorAll("#siatka .karta").length === 20,
       null,
-      { timeout: 5000 }
+      { timeout: 5000, polling: 100 }
     );
     const s3a = await page.evaluate(() => ({
       heading: document.querySelector("#naglowek-listy").textContent,
@@ -196,13 +258,15 @@ async function main() {
     }));
     assert.strictEqual(s3a.heading, "Popularne", "powrót na Szukaj wraca do Popularne");
     assert.strictEqual(s3a.first, "1000", "powrót przywraca listę popularną");
+    assert.strictEqual(s3a.sort, "popularity", "powrót przywraca sortowanie Szukaj");
+    assert.strictEqual(s3a.sortDisabled, false, "sortowanie Szukaj jest aktywne");
     assert.strictEqual(s3a.topActive, false, "zakładka Top 100 przestaje być aktywna");
 
     await page.click("#zakladka-top");
     await page.waitForFunction(
       () => document.querySelectorAll("#siatka .karta").length === 99,
       null,
-      { timeout: 5000 }
+      { timeout: 5000, polling: 100 }
     );
     const s3b = await page.evaluate(() => ({
       first: document.querySelector("#siatka .karta")?.dataset.id,
@@ -211,14 +275,14 @@ async function main() {
     assert.strictEqual(s3b.first, "2001", "Top 100 po powrocie nadal ma 99 i pierwszy 2001");
     assert.strictEqual(s3b.last, "2099", "Top 100 po powrocie kończy się na 2099");
 
-    // --- 4. Ukrycie z popularnej nie ukrywa tego samego tytułu z Top 100
+    // --- 5. Ukrycie z popularnej nie ukrywa tego samego tytułu z Top 100
     // (ukrywamy 1000 na Popularne, ale 2000 jest już ukryty z Top; testujemy
     //  osobny klucz: po ukryciu 1000 Top 100 nadal ma 99, a Popularne nadal 20)
     await page.click("#zakladka-szukaj");
     await page.waitForFunction(
       () => document.querySelectorAll("#siatka .karta").length === 20,
       null,
-      { timeout: 5000 }
+      { timeout: 5000, polling: 100 }
     );
     await page.evaluate(() => {
       window.confirm = () => true;
@@ -230,7 +294,7 @@ async function main() {
         document.querySelectorAll("#siatka .karta").length === 20 &&
         !document.querySelector(`#siatka .karta[data-id="${id}"]`),
       popularFirst,
-      { timeout: 5000 }
+      { timeout: 5000, polling: 100 }
     );
     const s4 = await page.evaluate(() => ({
       popularCards: document.querySelectorAll("#siatka .karta").length,
@@ -243,12 +307,12 @@ async function main() {
     assert(s4.topHidden && s4.topHidden.includes("movie_2000"), "Top 100 nadal ma swój klucz");
     assert.strictEqual(s4.firstPopular, "1001", "ukryty 1000 zastąpiony następnym tytułem");
 
-    // --- 5. Reload: ukrycie Top 100 nadal działa z localStorage
+    // --- 6. Reload: ukrycie Top 100 nadal działa z localStorage
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForFunction(
       () => document.querySelectorAll("#siatka .karta").length === 20,
       null,
-      { timeout: 10000 }
+      { timeout: 5000, polling: 100 }
     );
     await page.evaluate(() => {
       document
@@ -259,7 +323,7 @@ async function main() {
     await page.waitForFunction(
       () => document.querySelectorAll("#siatka .karta").length === 99,
       null,
-      { timeout: 10000 }
+      { timeout: 10000, polling: 100 }
     );
     const s5 = await page.evaluate(() => ({
       first: document.querySelector("#siatka .karta")?.dataset.id,
@@ -270,7 +334,7 @@ async function main() {
     assert.strictEqual(s5.first, "2001", "po reloadu ukryty 2000 nadal znika");
     assert(s5.topStored.includes("movie_2000"), "po reloadu klucz Top 100 jest wczytany");
 
-    // --- 6. Baner testowy: ?test=1 pokazuje baner, zwykły adres go nie pokazuje
+    // --- 7. Baner testowy: ?test=1 pokazuje baner, zwykły adres go nie pokazuje
     await page.goto(`http://127.0.0.1:${port}/?test=1`, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(
       () => {
@@ -278,7 +342,7 @@ async function main() {
         return baner && !baner.hidden && document.body.classList.contains("mf-test");
       },
       null,
-      { timeout: 5000 }
+      { timeout: 5000, polling: 100 }
     );
     assert.match((await page.textContent("#baner-testowy")) || "", /strona testowa/i, "baner: widoczny na ?test=1");
     const geom = await page.evaluate(() => {
@@ -302,16 +366,17 @@ async function main() {
         return baner && baner.hidden;
       },
       null,
-      { timeout: 5000 }
+      { timeout: 5000, polling: 100 }
     );
 
     console.log("✅ Testy „Top 100” przeszły (realny UI + stub TMDb):");
-    console.log("   1. Top 100: 5 stron -> 100 kart, kolejność TMDb, sortowanie nieaktywne");
-    console.log("   2. Ukrycie z Top 100 -> 99, klucz w topHiddenMovies");
-    console.log("   3. Szukaj <-> Top 100 bez mieszania danych");
-    console.log("   4. Osobne klucze: ukrycie z popularnej nie zmienia Top 100");
-    console.log("   5. Persistencja ukrycia Top 100 po reload");
-    console.log("   6. Baner testowy: widoczny na ?test=1, ukryty na zwykłym adresie");
+    console.log("   1. Top 100: 5 stron -> 100 kart, kolejność TMDb, sortowanie aktywne");
+    console.log("   2. Sortowanie (ocena/TMDb) i filtr typu na Top 100");
+    console.log("   3. Ukrycie z Top 100 -> 99, klucz w topHiddenMovies");
+    console.log("   4. Szukaj <-> Top 100 bez mieszania danych i z powrotem do sortowania Szukaj");
+    console.log("   5. Osobne klucze: ukrycie z popularnej nie zmienia Top 100");
+    console.log("   6. Persistencja ukrycia Top 100 po reload");
+    console.log("   7. Baner testowy: widoczny na ?test=1, ukryty na zwykłym adresie");
   } catch (e) {
     console.error("❌ Testy „Top 100” NIE przeszły:");
     console.error(e && e.message ? e.message : e);
