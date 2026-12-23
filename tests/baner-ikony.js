@@ -1,5 +1,5 @@
 // tests/baner-ikony.js
-// Test nowych ikon PWA (180/192/512) i baneru głównego z logo Seansik.
+// Test nowych ikon PWA (180/192/512) i banera w nagłówku z logo Seansik.
 // Uruchomienie: npm test   (wymaga: npm install && npx playwright install chromium)
 //
 // Sprawdza:
@@ -7,10 +7,11 @@
 //      a pliki faktycznie mają te wymiary i się ładują.
 //   2. linki apple-touch-icon (180) i icon (192) w index.html istnieją, wskazują
 //      na nowe pliki i się ładują z poprawnymi wymiarami.
-//   3. baner .baner-glowny ma obraz img/baner.png 1135x400, alt "Seansik moje filmy",
-//      max-width 1100px, object-fit contain i proporcje 1135:400 bez ucinania.
-//   4. baner jest nad formularzem wyszukiwania i po ukryciu ekranu logowania
-//      (czyli po zalogowaniu) jest widoczny; nie zasłania nawigacji.
+//   3. baner w nagłówku (.logo-baner img) ma obraz img/baner.png 1135x400, alt
+//      "Seansik moje filmy", proporcje 1135:400 bez ucinania i bez zniekształcenia.
+//   4. baner w nagłówku jest nad formularzem wyszukiwania, a po ukryciu ekranu
+//      logowania (czyli po zalogowaniu) jest widoczny; nie zasłania nawigacji
+//      ani nie wystaje za krawędzie viewportu.
 //   5. na telefonie 390x844 i desktopie 1280x800 baner jest responsywny, a strona
 //      nie ma poziomego przewijania.
 //   6. nie ma błędów konsoli ani pageerror.
@@ -77,7 +78,7 @@ async function stubTMDb(page) {
 
 async function bannerInfo(page) {
   return page.evaluate(() => {
-    const section = document.querySelector(".baner-glowny");
+    const section = document.querySelector(".logo-baner");
     const img = section ? section.querySelector("img") : null;
     if (!section || !img) return null;
     const sectionRect = section.getBoundingClientRect();
@@ -85,6 +86,8 @@ async function bannerInfo(page) {
     const cs = getComputedStyle(img);
     const form = document.getElementById("formularz-szukania");
     const nav = document.querySelector(".nawigacja");
+    const account = document.querySelector(".konto");
+    const version = document.querySelector(".wersja");
     return {
       alt: img.alt,
       src: img.getAttribute("src"),
@@ -95,19 +98,34 @@ async function bannerInfo(page) {
       sectionHeight: sectionRect.height,
       bannerWidth: sectionRect.width,
       bannerHeight: sectionRect.height,
+      bannerLeft: sectionRect.left,
+      bannerRight: sectionRect.right,
       imgWidth: imgRect.width,
       imgHeight: imgRect.height,
+      imgTop: imgRect.top,
+      imgBottom: imgRect.bottom,
+      imgLeft: imgRect.left,
+      imgRight: imgRect.right,
+      headerTop: sectionRect.top,
+      headerBottom: sectionRect.bottom,
+      formTop: form ? form.getBoundingClientRect().top : null,
+      navTop: nav ? nav.getBoundingClientRect().top : null,
+      navBottom: nav ? nav.getBoundingClientRect().bottom : null,
+      accountLeft: account ? account.getBoundingClientRect().left : null,
+      accountRight: account ? account.getBoundingClientRect().right : null,
+      accountWidth: account ? account.getBoundingClientRect().width : 0,
+      accountTop: account ? account.getBoundingClientRect().top : null,
+      accountBottom: account ? account.getBoundingClientRect().bottom : null,
+      versionLeft: version ? version.getBoundingClientRect().left : null,
+      versionRight: version ? version.getBoundingClientRect().right : null,
+      versionWidth: version ? version.getBoundingClientRect().width : 0,
+      versionTop: version ? version.getBoundingClientRect().top : null,
+      versionBottom: version ? version.getBoundingClientRect().bottom : null,
       maxWidth: cs.maxWidth,
-      sectionMaxWidth: getComputedStyle(section).maxWidth,
       objectFit: cs.objectFit,
       aspectRatio: cs.aspectRatio,
       position: cs.position,
       borderRadius: cs.borderRadius,
-      sectionTop: sectionRect.top,
-      sectionBottom: sectionRect.bottom,
-      formTop: form ? form.getBoundingClientRect().top : null,
-      navTop: nav ? nav.getBoundingClientRect().top : null,
-      navBottom: nav ? nav.getBoundingClientRect().bottom : null,
       innerWidth: window.innerWidth,
       scrollWidth: document.documentElement.scrollWidth,
     };
@@ -118,27 +136,34 @@ async function checkResponsive(page, width, height) {
   await page.setViewportSize({ width, height });
   await page.waitForTimeout(150);
   const info = await bannerInfo(page);
-  assert(info, `brak .baner-glowny przy ${width}x${height}`);
+  assert(info, `brak .logo-baner przy ${width}x${height}`);
   assert(info.scrollWidth <= info.innerWidth + 1, `poziome przewijanie przy ${width}x${height}: ${info.scrollWidth} > ${info.innerWidth}`);
-  assert(info.bannerWidth > 0, `baner ma zerową szerokość przy ${width}x${height}`);
-  assert(info.bannerWidth <= width + 1, `baner szerszy niż viewport przy ${width}x${height}`);
+  assert(info.imgWidth > 0 && info.imgHeight > 0, `baner ma zerowe wymiary przy ${width}x${height}`);
+  assert(info.bannerWidth > 0 && info.bannerHeight > 0, `baner ma zerową wysokość przy ${width}x${height}`);
+  assert(info.bannerWidth <= width + 1, `baner szerszy niż viewport przy ${width}x${height}: ${info.bannerWidth}`);
+  assert(info.bannerWidth <= 230, `baner na desktopie/zboczu jest za szeroki: ${info.bannerWidth}`);
+  assert(info.bannerWidth >= 170, `baner na telefonie jest za mały: ${info.bannerWidth}`);
   assert(Math.abs(info.bannerWidth - info.imgWidth) < 1, "szerokość kontenera i obrazu się różni");
+  assert(Math.abs(info.bannerHeight - info.imgHeight) < 2, "wysokość kontenera i obrazu się różni");
   const expectedHeight = (info.bannerWidth * 400) / 1135;
   assert(
-    Math.abs(info.bannerHeight - expectedHeight) < 2,
-    `zła wysokość banera przy ${width}x${height}: ${info.bannerHeight} != ${expectedHeight}`
+    Math.abs(info.imgHeight - expectedHeight) < 2,
+    `obraz banera jest zniekształcony przy ${width}x${height}: ${info.imgHeight} != ${expectedHeight}`
   );
-  assert(
-    Math.abs(info.imgHeight - info.imgWidth * (400 / 1135)) < 2,
-    `obraz banera jest zniekształcony przy ${width}x${height}`
-  );
-  assert(info.formTop !== null && info.formTop >= info.sectionBottom - 1, "baner nachodzi na formularz wyszukiwania");
+  assert(info.formTop !== null && info.formTop >= info.headerBottom - 1, "baner nachodzi na formularz wyszukiwania");
   const navOverlap =
     info.navTop !== null &&
     info.navBottom !== null &&
-    info.sectionBottom > info.navTop &&
-    info.navBottom > info.sectionTop;
+    info.headerBottom > info.navTop &&
+    info.navBottom > info.headerTop;
   assert(!navOverlap, "baner nachodzi na nawigację");
+  if (info.accountLeft !== null && info.accountWidth > 0) {
+    assert(info.bannerRight <= info.accountLeft - 1, "baner nachodzi na przycisk konta");
+  }
+  if (info.versionLeft !== null && info.versionWidth > 0) {
+    assert(info.bannerRight <= info.versionLeft - 1, `baner nachodzi na status Firebase: bannerRight=${info.bannerRight}, versionLeft=${info.versionLeft}`);
+    assert(info.versionRight <= width + 1, "status Firebase wychodzi za prawą krawędź");
+  }
   return info;
 }
 
@@ -162,7 +187,7 @@ async function main() {
     // Baner ma się pojawić i obraz ma się wgrać; nie czekamy na dane TMDb.
     await page.waitForFunction(
       () => {
-        const img = document.querySelector(".baner-glowny img");
+        const img = document.querySelector(".logo-baner img");
         return img && img.complete && img.naturalWidth === 1135 && img.naturalHeight === 400;
       },
       null,
@@ -219,69 +244,93 @@ async function main() {
       assert.strictEqual(dims.width, size, `link ${src} ma ${dims.width}x${dims.height}, oczekiwano ${size}`);
     }
 
-    // --- 3. baner: obraz 1135x400, alt, max-width 1100, object-fit contain, proporcje ---
+    // --- 3. baner w nagłówku: obraz 1135x400, alt, proporcje i brak zniekształceń ---
     const banner = await bannerInfo(page);
-    assert(banner, "brak sekcji .baner-glowny w main");
+    assert(banner, "brak .logo-baner w nagłówku");
     assert.strictEqual(banner.alt, "Seansik moje filmy", "alt banera nie jest 'Seansik moje filmy'");
     assert.strictEqual(banner.src, "img/baner.png", "src banera nie jest img/baner.png");
     assert.strictEqual(banner.naturalWidth, 1135, `naturalWidth banera to ${banner.naturalWidth}, oczekiwano 1135`);
     assert.strictEqual(banner.naturalHeight, 400, `naturalHeight banera to ${banner.naturalHeight}, oczekiwano 400`);
-    assert.strictEqual(banner.sectionMaxWidth, "1100px", `max-width kontenera banera to ${banner.sectionMaxWidth}, oczekiwano 1100px`);
-    assert.strictEqual(banner.objectFit, "contain", `object-fit banera to ${banner.objectFit}, oczekiwano contain`);
     assert.match(banner.aspectRatio, /1135\s*\/\s*400/, `aspect-ratio banera to ${banner.aspectRatio}`);
     assert.strictEqual(banner.position, "static", "baner nie może być przypięty/absolute");
     assert(banner.sectionWidth > 0 && banner.sectionHeight > 0, "baner ma zerowe wymiary");
     assert(Math.abs(banner.sectionWidth - banner.imgWidth) < 1, "kontener banera nie jest identyczny z obrazem");
+    assert(Math.abs(banner.sectionHeight - banner.imgHeight) < 2, "kontener banera nie ma wysokości obrazu");
     assert(
       Math.abs(banner.imgHeight - banner.imgWidth * (400 / 1135)) < 2,
       "obraz banera jest zniekształcony"
     );
 
-    // --- 4. baner nad formularzem, a po zalogowaniu (ukryciu #logowanie) jest widoczny ---
+    // --- 4. baner w nagłówku, nad formularzem, a po zalogowaniu (ukryciu #logowanie) jest widoczny ---
     const loginState = await page.evaluate(() => {
       const login = document.getElementById("logowanie");
-      const banner = document.querySelector(".baner-glowny");
+      const banner = document.querySelector(".logo-baner img");
+      const header = document.querySelector(".naglowek");
+      if (!login || !banner || !header) return null;
       const loginRect = login.getBoundingClientRect();
       const bannerRect = banner.getBoundingClientRect();
+      const headerRect = header.getBoundingClientRect();
       return {
         hidden: login.hidden,
         loginVisible:
           loginRect.width > 0 && loginRect.height > 0 && getComputedStyle(login).visibility !== "hidden",
         bannerVisible:
           bannerRect.width > 0 && bannerRect.height > 0 && getComputedStyle(banner).visibility !== "hidden",
-        loginCoversBanner:
-          loginRect.left <= bannerRect.left &&
-          loginRect.right >= bannerRect.right &&
-          loginRect.top <= bannerRect.top &&
-          loginRect.bottom >= bannerRect.bottom,
+        headerVisible:
+          headerRect.width > 0 && headerRect.height > 0 && getComputedStyle(header).visibility !== "hidden",
+        loginCoversHeader:
+          loginRect.left <= headerRect.left &&
+          loginRect.right >= headerRect.right &&
+          loginRect.top <= headerRect.top &&
+          loginRect.bottom >= headerRect.bottom,
       };
     });
+    assert(loginState, "nie udało się odczytać stanu nagłówka i ekranu logowania");
     assert(!loginState.hidden, "ekran logowania nie jest widoczny przed zalogowaniem");
     assert(loginState.loginVisible, "ekran logowania jest ukryty/niewidoczny");
-    assert(loginState.bannerVisible, "baner jest niewidoczny pod ekranem logowania");
-    assert(loginState.loginCoversBanner, "ekran logowania nie zasłania banera przed zalogowaniem");
+    assert(loginState.bannerVisible, "obraz banera nie ładuje się pod ekranem logowania");
+    assert(loginState.headerVisible, "nagłówek z banerem nie jest widoczny pod ekranem logowania");
+    assert(loginState.loginCoversHeader, "ekran logowania nie zasłania nagłówka przed zalogowaniem");
 
-    // auth.js po zalogowaniu ustawia hidden=true; symulujemy ten stan, żeby sprawdzić widoczność banera.
+    // auth.js po zalogowaniu ustawia hidden=true; symulujemy ten stan, żeby sprawdzić widoczność nagłówka.
     await page.evaluate(() => {
       document.getElementById("logowanie").hidden = true;
     });
     await page.waitForTimeout(100);
     const afterLogin = await page.evaluate(() => {
       const login = document.getElementById("logowanie");
-      const banner = document.querySelector(".baner-glowny");
-      const rect = banner.getBoundingClientRect();
+      const banner = document.querySelector(".logo-baner img");
+      const header = document.querySelector(".naglowek");
+      const form = document.getElementById("formularz-szukania");
+      if (!login || !banner || !header || !form) return null;
+      const loginRect = login.getBoundingClientRect();
+      const bannerRect = banner.getBoundingClientRect();
+      const headerRect = header.getBoundingClientRect();
+      const formRect = form.getBoundingClientRect();
+      const account = document.querySelector(".konto");
+      const accountRect = account ? account.getBoundingClientRect() : null;
       return {
         hidden: login.hidden,
-        bannerVisible: rect.width > 0 && rect.height > 0 && getComputedStyle(banner).visibility !== "hidden",
-        bannerTop: rect.top,
-        bannerBottom: rect.bottom,
+        bannerVisible: bannerRect.width > 0 && bannerRect.height > 0 && getComputedStyle(banner).visibility !== "hidden",
+        headerVisible: headerRect.width > 0 && headerRect.height > 0 && getComputedStyle(header).visibility !== "hidden",
+        headerTop: headerRect.top,
+        headerBottom: headerRect.bottom,
+        formTop: formRect.top,
         innerHeight: window.innerHeight,
+        accountVisible: accountRect ? accountRect.width > 0 && accountRect.height > 0 : false,
+        accountLeft: accountRect ? accountRect.left : null,
+        bannerRight: bannerRect.right,
       };
     });
     assert.strictEqual(afterLogin.hidden, true, "nie udało się ukryć ekranu logowania");
     assert(afterLogin.bannerVisible, "baner nie jest widoczny po zalogowaniu (po ukryciu ekranu logowania)");
-    assert(afterLogin.bannerTop >= 0, "baner wychodzi za lewą/górną krawędź");
-    assert(afterLogin.bannerBottom <= afterLogin.innerHeight, "baner wychodzi za dolną krawędź viewportu");
+    assert(afterLogin.headerVisible, "nagłówek nie jest widoczny po zalogowaniu");
+    assert(afterLogin.headerTop >= 0, "nagłówek wychodzi za lewą/górną krawędź");
+    assert(afterLogin.headerBottom <= afterLogin.innerHeight, "nagłówek wychodzi za dolną krawędź viewportu");
+    assert(afterLogin.formTop >= afterLogin.headerBottom - 1, "baner nachodzi na formularz wyszukiwania");
+    if (afterLogin.accountVisible) {
+      assert(afterLogin.bannerRight <= afterLogin.accountLeft - 1, "baner nachodzi na przycisk konta");
+    }
 
     // --- 5. responsywność: telefon 390x844, tablet 768x1024 i desktop 1280x800 ---
     const mobile = await checkResponsive(page, 390, 844);
@@ -289,7 +338,8 @@ async function main() {
     const desktop = await checkResponsive(page, 1280, 800);
     assert(mobile.bannerWidth > 0 && desktop.bannerWidth > 0, "baner nie ma wymiarów");
     assert(tablet.bannerWidth > 0 && tablet.bannerWidth <= 768 + 1, "baner ma nieprawidłowe wymiary na tablecie");
-    assert(desktop.bannerWidth <= 1100 + 1, `baner na desktopie szerszy niż 1100px: ${desktop.bannerWidth}`);
+    assert(mobile.bannerWidth >= 170 && mobile.bannerWidth <= 230, `baner na telefonie ma zły rozmiar: ${mobile.bannerWidth}`);
+    assert(desktop.bannerWidth >= 200 && desktop.bannerWidth <= 230, `baner na desktopie ma zły rozmiar: ${desktop.bannerWidth}`);
     assert(mobile.bannerWidth <= 390 + 1, `baner na telefonie szerszy niż viewport: ${mobile.bannerWidth}`);
 
     // --- 6. brak błędów konsoli ---
@@ -298,8 +348,8 @@ async function main() {
     console.log("✅ Test banera i ikon przeszedł:");
     console.log("   1. manifest: ikony 180/192/512 (PNG, purpose any), pliki o właściwych wymiarach");
     console.log("   2. linki: apple-touch-icon 180, icon 192, manifest.json");
-    console.log("   3. baner: img/baner.png 1135x400, alt 'Seansik moje filmy', max-width 1100px, object-fit contain, proporcje 1135:400");
-    console.log("   4. baner nad formularzem; po ukryciu #logowanie widoczny i nie wychodzi za viewport");
+    console.log("   3. baner w nagłówku: img/baner.png 1135x400, alt 'Seansik moje filmy', proporcje 1135:400, bez zniekształceń");
+    console.log("   4. baner w nagłówku nad formularzem; po ukryciu #logowanie nagłówek jest widoczny i nie wychodzi za viewport");
     console.log(`   5. responsywność: 390x844 (szerokość ${mobile.bannerWidth}px), 768x1024 (szerokość ${tablet.bannerWidth}px) i 1280x800 (szerokość ${desktop.bannerWidth}px), bez poziomego przewijania`);
     console.log("   6. brak błędów konsoli i pageerror");
   } finally {

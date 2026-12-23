@@ -121,16 +121,18 @@
   color: var(--kolor-akcentu);
 }
 
-/* Pasek konta w nagłówku: przycisk ustawień przy prawym górnym rogu, na wysokości tytułu */
+/* Pasek konta w nagłówku: przycisk ustawień po prawej stronie, na wysokości
+   nazwy aplikacji. Konto jest częścią płynnego paska nagłówka, a panel
+   ustawień nadal rozwija się pod przyciskiem. */
 .konto {
-  position: absolute;
-  top: calc(var(--odstep) + env(safe-area-inset-top));
-  right: calc(var(--odstep) + env(safe-area-inset-right));
+  position: relative;
+  top: auto;
+  right: auto;
   left: auto;
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0;
+  margin: 0 0 0 auto;
   font-size: 12px;
 }
 

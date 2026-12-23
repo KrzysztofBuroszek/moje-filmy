@@ -94,38 +94,44 @@ button, input, select, textarea {
   position: sticky;
   top: 0;
   z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   padding: var(--odstep);
   padding-top: calc(var(--odstep) + env(safe-area-inset-top));
   background: var(--kolor-powierzchni);
   border-bottom: 2px solid var(--kolor-akcentu);
 }
 
-.naglowek h1 {
-  margin: 0;
-  font-size: 1.4rem;
-  color: var(--kolor-akcentu);
-}
-
-/* Logo: znak obok nazwy, w obu motywach. "Seansik" w akcencie,
-   "moje filmy" w kolorze drugorzędnym, żeby nazwa była czytelna. */
-.naglowek h1.logo {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 1.15rem;
-  line-height: 1.15;
-  font-weight: 700;
-}
-
-.logo-znak {
-  width: 32px;
-  height: 32px;
+/* Baner w lewym górnym rogu: pełna nazwa aplikacji zamiast znaku i napisu.
+   Proporcje 1135:400 są zachowane, więc napis jest czytelny i nie jest
+   ucinany ani zniekształcony. */
+.logo-baner {
+  display: block;
   flex: 0 0 auto;
+  line-height: 0;
 }
 
-.logo-drugi {
-  color: var(--kolor-tekstu-przygaszony);
-  font-weight: 500;
+.logo-baner img {
+  display: block;
+  width: clamp(180px, 22vw, 220px);
+  height: auto;
+  aspect-ratio: 1135 / 400;
+  object-fit: contain;
+  /* Cień podspodowy śledzi kształt alfa obrazu, więc nie tworzy prostokąta. */
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.28));
+}
+
+/* Na najwęższych ekranach zmniejszamy odstępy, ale zostawiamy oba elementy
+   paska widoczne: baner, status Firebase i przycisk konta. */
+@media (max-width: 380px) {
+  .naglowek {
+    gap: 8px;
+  }
+
+  .wersja {
+    font-size: 0.65rem;
+  }
 }
 
 /* Baner strony testowej: widoczny tylko na adresie testowym i zawsze na wierzchu */
@@ -150,27 +156,7 @@ button, input, select, textarea {
   display: none;
 }
 
-/* Baner główny z logo Seansik (img/baner.png). Na telefonie pełna szerokość
-   panelu, na desktopie ograniczona do szerokości głównego panelu.
-   Proporcje 1135:400 są zachowane (aspect-ratio + object-fit: contain),
-   więc logo nie jest ucinane ani zniekształcone. */
-.baner-glowny {
-  width: 100%;
-  max-width: 1100px;
-  margin: 0 0 var(--odstep);
-  line-height: 0;
-}
-
-.baner-glowny img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1135 / 400;
-  object-fit: contain;
-  /* Cień podspodowy śledzi kształt alfa obrazu, więc nie tworzy prostokąta
-     wokół zaokrąglonej karty z logo. */
-  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.25));
-}
+/* Baner strony testowej: widoczny tylko na adresie testowym i zawsze na wierzchu */
 
 body.mf-test {
   padding-top: var(--wysokosc-banera);
@@ -395,7 +381,7 @@ main h2 {
 }
 
 .wersja {
-  margin-left: 6px;
+  margin: 0;
   font-size: 0.7rem;
   font-weight: 400;
   color: var(--kolor-tekstu-przygaszony);
