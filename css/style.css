@@ -1,7 +1,10 @@
-/* Style aplikacji "Seansik moje filmy": ciemny, filmowy wygląd, projekt najpierw na telefon */
+/* Style aplikacji "Seansik moje filmy": ciemny motyw Classic domyślny,
+   jasne motywy Stone i CityRT oraz Miejski seans. Motyw zmienia tylko
+   zmienne CSS, więc układ i komponenty pozostają wspólne.
 
-/* Kolory i rozmiary trzymamy w jednym miejscu, żeby łatwo je zmieniać
-   Motyw Classic zostaje domyślnym; Miejski seans podmienia tylko zmienne. */
+/* Kolory i rozmiary trzymamy w jednym miejscu, żeby łatwo je zmieniać.
+   Motyw Classic zostaje domyślnym; Stone, Miejski seans i CityRT
+   podmieniają tylko zmienne. */
 :root {
   --bg-app: #121212;
   --bg-surface: #1e1e1e;
@@ -59,40 +62,9 @@
   vertical-align: -0.15em;
 }
 
-.ikona--przycisk {
-  width: 20px;
-  height: 20px;
-}
-
 .ikona--nawigacja {
   width: 18px;
   height: 18px;
-}
-
-.ikona--karta {
-  width: 1em;
-  height: 1em;
-  margin-right: 4px;
-}
-
-/* Węzeł tekstowy trzymany poza czytaniem przez czytniki ekranu,
-   ale zostawiony w textContent dla istniejących testów. */
-.ikona-znak {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.etykieta-przycisku {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 0;
 }
 
 html, body {
@@ -494,4 +466,111 @@ main h2 {
   --kolor-tekstu: var(--text-primary);
   --kolor-tekstu-przygaszony: var(--text-secondary);
   --kolor-akcentu: var(--accent);
+}
+
+/* ---------- Motyw „Stone” (jasny, Apple) ----------
+   Ciepła biel/kamień, cienkie obramowania, brak ciężkich cieni,
+   krój systemowy Apple i dużo powietrza. */
+:root[data-theme="stone"] {
+  /* Tła i powierzchnie */
+  --bg-app: #F4F1EA;
+  --bg-surface: #FCFAF6;
+  --bg-surface-alt: #EAE5DA;
+  --bg-nav: #F7F4ED;
+
+  /* Tekst i ikony */
+  --text-primary: #26231F;
+  --text-secondary: #5E584E;
+  --text-muted: #7B7367;
+
+  /* Akcent (ceglany) */
+  --accent: #B4553B;
+  --accent-hover: #96462F;
+  --accent-soft: rgba(180, 85, 59, 0.12);
+  --on-accent: #FFF9F3;
+
+  /* Obramowania i separatory */
+  --border-subtle: #E2DBD0;
+  --border-strong: #CFC5B7;
+
+  /* Statusy */
+  --status-ok: #5B7C4A;
+  --badge-bg: rgba(38, 35, 31, 0.82);
+  --badge-text: #FFF9F3;
+  --badge-border: rgba(255, 249, 243, 0.35);
+  --status-blad: #A33A2E;
+  --status-blad-soft: #F6E7E2;
+
+  /* Starsze nazwy z reszty stylu */
+  --kolor-tla: var(--bg-app);
+  --kolor-powierzchni: var(--bg-surface);
+  --kolor-tekstu: var(--text-primary);
+  --kolor-tekstu-przygaszony: var(--text-secondary);
+  --kolor-akcentu: var(--accent);
+
+  /* Rytm i krój: bardziej Apple, mniej „filmowego” ciężaru */
+  --odstep: 18px;
+  --wysokosc-nawigacji: 64px;
+  --zaokraglenie: 14px;
+  --font-sans: "-apple-system", BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+:root[data-theme="stone"] .naglowek {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* ---------- Motyw „CityRT” (graficznie, ciepły plaster) ----------
+   Ceglasty oranż i ciepła biel, więcej rytmu i zaokrągleń;
+   charakter gry, ale nadal czytelny interfejs.
+   Paleta podana według strony: tło #F3EDE0, atrament #2A2320,
+   karta #FFF7EE, akcent #C8431D. */
+:root[data-theme="cityrt"] {
+  /* Tła i powierzchnie */
+  --bg-app: #F3EDE0;
+  --bg-surface: #FFF7EE;
+  --bg-surface-alt: #E8DCC9;
+  --bg-nav: #FFFFFF;
+
+  /* Tekst i ikony */
+  --text-primary: #2A2320;
+  --text-secondary: #4A403A;
+  --text-muted: #85796D;
+
+  /* Akcent (plemnik) */
+  --accent: #C8431D;
+  --accent-hover: #A83618;
+  --accent-soft: rgba(200, 67, 29, 0.14);
+  --on-accent: #FFF7EE;
+
+  /* Obramowania i separatory */
+  --border-subtle: #E9D9C8;
+  --border-strong: #D8C3AE;
+
+  /* Statusy */
+  --status-ok: #1B7F79;
+  --badge-bg: #2A2320;
+  --badge-text: #FFFFFF;
+  --badge-border: rgba(255, 255, 255, 0.35);
+  --status-blad: #B3261E;
+  --status-blad-soft: #FBE9E4;
+
+  /* Starsze nazwy z reszty stylu */
+  --kolor-tla: var(--bg-app);
+  --kolor-powierzchni: var(--bg-surface);
+  --kolor-tekstu: var(--text-primary);
+  --kolor-tekstu-przygaszony: var(--text-secondary);
+  --kolor-akcentu: var(--accent);
+
+  /* Rytm i krój: bardziej „gry” niż Apple */
+  --odstep: 20px;
+  --wysokosc-nawigacji: 64px;
+  --zaokraglenie: 16px;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  --font-display: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
+}
+
+:root[data-theme="cityrt"] h1,
+:root[data-theme="cityrt"] h2,
+:root[data-theme="cityrt"] h3 {
+  font-family: var(--font-display);
 }

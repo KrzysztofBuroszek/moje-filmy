@@ -341,7 +341,7 @@ async function main() {
     // realny click na "Rodzina" (dodanie + ukrycie z popularnej)
     await page.locator("#szczegoly .przycisk-rodzina").click();
     await page.waitForFunction(
-      () => document.querySelector("#szczegoly .przycisk-rodzina")?.textContent === "✓ Rodzina",
+      () => document.querySelector("#szczegoly .przycisk-rodzina")?.textContent === "Rodzina",
       null,
       { timeout: 5000 }
     );
@@ -351,7 +351,7 @@ async function main() {
       hidden: localStorage.getItem("hiddenMovies"),
       cardGone: !document.querySelector('#siatka .karta[data-id="1000"]'),
     }));
-    assert.strictEqual(s8b.label, "✓ Rodzina", "po dodaniu przycisk pokazuje ✓ Rodzina");
+    assert.strictEqual(s8b.label, "Rodzina", "po dodaniu przycisk nadal nazywa się Rodzina (bez znaku)");
     assert.strictEqual(s8b.adds, 1, "dodanie do listy rodzinnej wykonane raz");
     assert(s8b.hidden && s8b.hidden.includes("movie_1000"), "dodanie do listy rodzinnej też ukrywa z popularnej (movie_1000)");
     assert.strictEqual(s8b.cardGone, true, "po dodaniu do rodziny pozycja znika z listy popularnej");

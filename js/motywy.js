@@ -1,12 +1,21 @@
 /* Wybór motywu interfejsu.
-   Classic to bez zmian; Miejski seans podmienia zmienne CSS przez
-   data-theme na <html>. Wybór zapamiętujemy w localStorage. */
+   Classic to bez zmian; Miejski seans, Stone i CityRT podmieniają zmienne CSS
+   przez data-theme na <html>. Wybór zapamiętujemy w localStorage. */
 const MOTYWA_KLASYCZNY = "klasyczny";
 const MOTYW_MIESTSKI = "miejski-seans";
+const MOTYW_STONE = "stone";
+const MOTYW_CITYRT = "cityrt";
 const KLUCZ_MOTYWU = "mf-theme";
 const MOTYWY = {
   [MOTYWA_KLASYCZNY]: "Classic",
   [MOTYW_MIESTSKI]: "Miejski seans",
+  [MOTYW_STONE]: "Stone",
+  [MOTYW_CITYRT]: "CityRT",
+};
+const KOLORY_PASKA = {
+  [MOTYW_MIESTSKI]: "#F6F8FB",
+  [MOTYW_STONE]: "#F4F1EA",
+  [MOTYW_CITYRT]: "#F3EDE0",
 };
 
 const kolorPaska = document.querySelector('meta[name="theme-color"]');
@@ -34,7 +43,7 @@ function zastosujMotyw(nazwa, zapisz) {
   });
 
   if (kolorPaska) {
-    kolorPaska.setAttribute("content", nazwa === MOTYW_MIESTSKI ? "#F6F8FB" : "#1e1e1e");
+    kolorPaska.setAttribute("content", KOLORY_PASKA[nazwa] || "#1e1e1e");
   }
 }
 

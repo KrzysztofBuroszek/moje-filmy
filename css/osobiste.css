@@ -1,10 +1,6 @@
 /* Funkcje osobiste: historia obejrzanych (później także oceny i notatki) */
 
 .przycisk-obejrzane {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
   width: 100%;
   min-height: 48px;
   margin: 16px 0;
@@ -142,15 +138,13 @@
   position: absolute;
   top: 6px;
   right: 6px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
   font-size: 13px;
   font-weight: 600;
   color: var(--badge-text);
   background: var(--badge-bg);
   border-radius: 12px;
+  padding: 2px 8px;
+  white-space: nowrap;
 }
 
 /* Ocena widzów z TMDb w prawym dolnym rogu plakatu: kwadrat nie większy niż 15% szerokości plakatu */
@@ -414,13 +408,6 @@
   .pasek-rzad .przycisk-obejrzane,
   .pasek-rzad .przycisk-rodzina {
     font-size: 14px;
-  }
-
-  /* ikony w pasku są o dwa piksele mniejsze, żeby cztery etykiety
-     zmieściły się również po aktywowaniu przycisku (znak ✓) */
-  .pasek-rzad .ikona {
-    width: 18px;
-    height: 18px;
   }
 }
 

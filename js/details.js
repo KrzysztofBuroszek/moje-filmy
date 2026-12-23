@@ -164,11 +164,7 @@ function createWatchedButton(item, mediaType) {
 
   // ustawia napis i wygląd zależnie od tego, czy pozycja jest w historii
   const refreshLabel = () => {
-    button.replaceChildren(
-      watched
-        ? MF_IKONY.utworzEtykiete("✓", "check", "Obejrzane")
-        : document.createTextNode("Obejrzane")
-    );
+    button.textContent = "Obejrzane";
     button.classList.toggle("aktywny", watched);
     button.setAttribute("aria-pressed", String(watched));
   };
@@ -220,11 +216,7 @@ function createFamilyButton(item, mediaType) {
   let onList = false;
 
   const refreshLabel = () => {
-    button.replaceChildren(
-      onList
-        ? MF_IKONY.utworzEtykiete("✓", "check", "Rodzina")
-        : document.createTextNode("Rodzina")
-    );
+    button.textContent = "Rodzina";
     button.classList.toggle("aktywny", onList);
     button.setAttribute("aria-pressed", String(onList));
   };
@@ -406,7 +398,7 @@ function createBackButton() {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "zamknij";
-  button.replaceChildren(MF_IKONY.utworzEtykiete(null, "arrow-left", "Wróć"));
+  button.textContent = "Wróć";
   button.addEventListener("click", closeDetails);
   return button;
 }

@@ -121,7 +121,7 @@
   color: var(--kolor-akcentu);
 }
 
-/* Pasek konta w nagłówku: zębatka przy prawym górnym rogu, na wysokości tytułu */
+/* Pasek konta w nagłówku: przycisk ustawień przy prawym górnym rogu, na wysokości tytułu */
 .konto {
   position: absolute;
   top: calc(var(--odstep) + env(safe-area-inset-top));
@@ -134,29 +134,23 @@
   font-size: 12px;
 }
 
-/* Przycisk zębatki otwierający ustawienia konta */
+/* Przycisk otwierający ustawienia konta */
 .przycisk-ustawienia {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 12px;
   color: var(--kolor-akcentu);
-  background: var(--bg-surface-alt);
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
+  background: transparent;
+  border: 1px solid var(--kolor-akcentu);
+  border-radius: 6px;
   cursor: pointer;
-}
-
-.przycisk-ustawienia svg {
-  width: 22px;
-  height: 22px;
 }
 
 .przycisk-ustawienia:hover {
   background: var(--bg-surface);
-  border-color: var(--kolor-akcentu);
 }
 
 .przycisk-ustawienia:focus-visible {
@@ -164,7 +158,7 @@
   outline-offset: 2px;
 }
 
-/* Panel ustawień rozwija się pod zębaką */
+/* Panel ustawień rozwija się pod przyciskiem */
 .panel-ustawien {
   position: absolute;
   top: calc(100% + 8px);
@@ -284,7 +278,7 @@
   display: none;
 }
 
-/* tylko inne przyciski bezpośrednie w karcie konta — zębatka ma własny styl .przycisk-ustawienia */
+/* tylko inne przyciski bezpośrednie w karcie konta — przycisk ustawień ma własny styl */
 .konto > button:not(.przycisk-ustawienia) {
   min-height: 32px;
   padding: 0 12px;

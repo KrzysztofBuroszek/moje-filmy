@@ -81,7 +81,7 @@ function createMovieCardWithHideButton(movie, showHide = false) {
   if (myRating) {
     const badge = document.createElement("span");
     badge.className = "karta-ocena";
-    badge.append(MF_IKONY.utworzIkone("star", "ikona--karta"), document.createTextNode(String(myRating)));
+    badge.append(document.createTextNode(String(myRating)));
     poster.appendChild(badge);
   }
 
