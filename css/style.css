@@ -320,6 +320,9 @@ main h2 {
   gap: 8px;
   margin-bottom: var(--odstep);
 }
+.filtry[hidden] {
+  display: none;
+}
 
 .filtry select {
   flex: 1;
@@ -332,6 +335,26 @@ main h2 {
   background: var(--kolor-powierzchni);
   border: 1px solid var(--border-strong);
   border-radius: var(--zaokraglenie);
+}
+.filtry button {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 8px;
+  font-size: 1rem;
+  color: var(--kolor-tekstu);
+  background: var(--kolor-powierzchni);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--zaokraglenie);
+  cursor: pointer;
+}
+.filtry button:hover {
+  background: var(--bg-surface-alt);
+}
+.filtry button[aria-pressed="true"] {
+  color: var(--on-accent);
+  background: var(--kolor-akcentu);
+  border-color: var(--kolor-akcentu);
 }
 
 .karta-plakat img {

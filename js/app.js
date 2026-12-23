@@ -26,6 +26,8 @@ const familyBox = document.getElementById("rodzina");
 const familyNone = document.getElementById("rodzina-brak");
 const familyActive = document.getElementById("rodzina-jest");
 const pendingListElement = document.getElementById("lista-oczekujacych");
+const filterBar = document.getElementById("pasek-filtrow-listy");
+const streamingButton = document.getElementById("filtr-streaming");
 
 // Pokazuje komunikat dla użytkownika (ładowanie, błąd, brak wyników)
 function showMessage(text) {
@@ -247,6 +249,12 @@ let activeTab = "search";
 // Aktywna lista w zakładce Moje listy: "want" (Chcę zobaczyć) albo "pending" (Oczekujące)
 let activeList = "want";
 
+// Stan filtra dostępności streamingowej w "Chcę zobaczyć" i "Rodzinna".
+let currentListItems = [];
+let streamingFilter = false;
+const streamingAvailability = new Map(); // klucz "rodzaj_id" -> { ok, providers }
+let listToken = 0; // zabija wyniki wcześniejszych wczytania listy
+
 // Funkcje porównujące dla każdego sposobu sortowania (od największej wartości)
 const SORTERS = {
   popularity: (a, b) => b.popularity - a.popularity,
@@ -359,6 +367,8 @@ function setActiveTab(tab) {
   filtersElement.hidden = tab !== "search" && tab !== "top";
   // przełącznik list i pole Oczekujących są tylko w zakładce Moje listy
   listSwitch.hidden = tab !== "lists";
+  filterBar.hidden = tab !== "lists" || activeList === "pending";
+  updateStreamingButton();
   pendingBox.hidden = true; // showListsTab pokaże je, gdy aktywna jest lista Oczekujące
   familyBox.hidden = true; // tak samo lista rodzinna
   // ostatnie wyszukiwania pokazujemy tylko w zakładce Szukaj i tylko gdy coś w nich jest
@@ -417,8 +427,96 @@ async function showWatchedTab() {
   }
 }
 
-// Zakładka Moje listy: przełącznik między listą "Chcę zobaczyć" a "Oczekujące".
-// (Później dojdzie tu lista rodzinna.)
+// Czy pozycja ma serwisy streamingowe (płatny, darmowy z reklamami lub darmowy)
+function hasStreamingProviders(providers) {
+  return Boolean(providers && (providers.flatrate?.length || providers.free?.length || providers.ads?.length));
+}
+
+function itemKey(item) {
+  return `${item.mediaType}_${item.id}`;
+}
+
+// Ogranicza liczbę równoległych zapytań do TMDb, żeby nie obciążać serwisu
+async function mapWithLimit(items, limit, task) {
+  const results = new Array(items.length);
+  let nextIndex = 0;
+  async function worker() {
+    while (nextIndex < items.length) {
+      const index = nextIndex;
+      nextIndex += 1;
+      results[index] = await task(items[index], index);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
+// Pobiera dostępność dla pozycji, których jeszcze nie znamy; wyniki zapisuje pod klucz
+async function ensureStreamingProviders(items) {
+  const missing = items.filter((item) => !streamingAvailability.has(itemKey(item)));
+  if (!missing.length) return;
+  const entries = await mapWithLimit(missing, 4, async (item) => {
+    try {
+      return { ok: true, providers: await fetchWatchProviders(item.id, item.mediaType) };
+    } catch (error) {
+      return { ok: false, providers: null };
+    }
+  });
+  missing.forEach((item, index) => streamingAvailability.set(itemKey(item), entries[index]));
+}
+
+function updateStreamingButton() {
+  if (!streamingButton) return;
+  streamingButton.textContent = streamingFilter ? "Streaming: tylko dostępne" : "Streaming: wszystkie";
+  streamingButton.setAttribute("aria-pressed", String(streamingFilter));
+}
+
+// Rysuje aktualną listę; przy włączonym filtrze ukrywa pozycje bez streamingu
+function renderCurrentList(fallbackMessage = "") {
+  const visible = streamingFilter
+    ? currentListItems.filter((item) => {
+        const entry = streamingAvailability.get(itemKey(item));
+        return Boolean(entry && entry.ok && hasStreamingProviders(entry.providers));
+      })
+    : currentListItems;
+
+  gridElement.replaceChildren(...visible.map(createMovieCardWithHideButton));
+
+  if (currentListItems.length === 0) {
+    showMessage(fallbackMessage || "Lista jest pusta.");
+    return;
+  }
+  if (!streamingFilter) {
+    showMessage(fallbackMessage || "");
+    return;
+  }
+  const hidden = currentListItems.length - visible.length;
+  if (visible.length === 0) {
+    showMessage("Brak tytułów z dostępnością streamingową na tej liście.");
+  } else if (hidden > 0) {
+    showMessage(`Pokazano ${visible.length} z ${currentListItems.length}. Ukryto ${hidden} bez dostępności streamingowej.`);
+  } else {
+    showMessage("");
+  }
+}
+
+// Jeśli filtr jest włączony, najpierw pobiera brakującą dostępność, potem rysuje.
+async function refreshCurrentList(fallbackMessage = "", token = listToken) {
+  if (activeTab !== "lists" || token !== listToken) return;
+  if (streamingFilter && currentListItems.length > 0) {
+    showMessage("Sprawdzam dostępność streamingową...");
+    try {
+      await ensureStreamingProviders(currentListItems);
+    } catch (error) {
+      showMessage("Nie udało się sprawdzić dostępności streamingowej. Spróbuj ponownie.");
+      return;
+    }
+    if (activeTab !== "lists" || token !== listToken) return;
+  }
+  renderCurrentList(fallbackMessage);
+}
+
+// Zakładka Moje listy: przełącznik między listą "Chcę zobaczyć", "Oczekujące" i "Rodzinna".
 async function showListsTab() {
   setActiveTab("lists");
   wantButton.classList.toggle("aktywna", activeList === "want");
@@ -441,6 +539,9 @@ async function showListsTab() {
 // Lista "Chcę zobaczyć": pozycje z własną oceną chęci obejrzenia,
 // których jeszcze nie oznaczono jako obejrzane. Najpierw te z najwyższą oceną.
 async function showWantList() {
+  const token = ++listToken;
+  currentListItems = [];
+  gridElement.replaceChildren();
   headingElement.textContent = "Chcę zobaczyć";
 
   if (!window.mfPersonal || !window.mfWatched) {
@@ -465,7 +566,8 @@ async function showWantList() {
       .sort((a, b) => b.rating - a.rating || b.updatedAt - a.updatedAt);
 
     gridElement.replaceChildren(...items.map(createMovieCardWithHideButton));
-    showMessage(items.length ? "" : "Lista jest pusta. Oceń chęć obejrzenia filmu (1-5), a pojawi się tutaj.");
+    currentListItems = items;
+    await refreshCurrentList(items.length ? "" : "Lista jest pusta. Oceń chęć obejrzenia filmu (1-5), a pojawi się tutaj.", token);
   } catch (error) {
     showMessage("Nie udało się wczytać listy. Spróbuj ponownie.");
   }
@@ -545,6 +647,8 @@ async function checkPending(items) {
 // notice to krótka informacja pokazywana na chwilę (np. po dodaniu tytułu).
 async function showPendingList(skipCheck = false, notice = "") {
   headingElement.textContent = "Oczekujące";
+  currentListItems = [];
+  listToken += 1;
   pendingBox.hidden = false;
 
   if (!window.mfPending) {
@@ -692,6 +796,9 @@ pendingForm.addEventListener("submit", async (event) => {
 
 // Lista rodzinna: pokazuje albo ekran zakładania i dołączania, albo dane listy z kodem zaproszenia
 async function showFamilyList() {
+  const token = ++listToken;
+  currentListItems = [];
+  gridElement.replaceChildren();
   headingElement.textContent = "Lista rodzinna";
   familyBox.hidden = false;
   familyNone.hidden = true;
@@ -723,8 +830,8 @@ async function showFamilyList() {
     if (activeTab !== "lists" || activeList !== "family") {
       return;
     }
-    gridElement.replaceChildren(...items.map(createMovieCardWithHideButton));
-    showMessage(items.length ? "" : 'Lista jest pusta. Otwórz film i dotknij "Rodzina", żeby go tu dodać.');
+    currentListItems = items;
+    await refreshCurrentList(items.length ? "" : 'Lista jest pusta. Otwórz film i dotknij "Rodzina", żeby go tu dodać.', token);
   } catch (error) {
     showMessage("Nie udało się wczytać listy rodzinnej. Spróbuj ponownie.");
   }
@@ -774,6 +881,33 @@ wantButton.addEventListener("click", () => {
 pendingButton.addEventListener("click", () => {
   activeList = "pending";
   showListsTab();
+});
+
+// Filtr dostępności streamingowej w "Chcę zobaczyć" i "Rodzinna"
+streamingButton.addEventListener("click", async () => {
+  if (activeTab !== "lists") return;
+  if (activeList === "pending") {
+    streamingFilter = false;
+    updateStreamingButton();
+    return;
+  }
+  streamingFilter = !streamingFilter;
+  updateStreamingButton();
+  if (!streamingFilter) {
+    renderCurrentList("");
+    return;
+  }
+  if (currentListItems.length === 0) {
+    renderCurrentList("Lista jest pusta.");
+    return;
+  }
+  const token = listToken;
+  streamingButton.disabled = true;
+  try {
+    await refreshCurrentList("", token);
+  } finally {
+    streamingButton.disabled = false;
+  }
 });
 
 searchTab.addEventListener("click", (event) => {
