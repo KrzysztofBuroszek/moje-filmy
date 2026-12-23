@@ -14,7 +14,8 @@
 //      ani nie wystaje za krawędzie viewportu.
 //   5. na telefonie 390x844 i desktopie 1280x800 baner jest responsywny, a strona
 //      nie ma poziomego przewijania.
-//   6. nie ma błędów konsoli ani pageerror.
+//   6. brak błędów konsoli ani pageerror.
+//   7. baner testowy jest ukryty na głównej stronie i widoczny tylko na adresie testowym.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -41,6 +42,9 @@ function startServer() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       let urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
+      if (urlPath === "/moje-filmy-test/" || urlPath.startsWith("/moje-filmy-test/")) {
+        urlPath = urlPath.slice("/moje-filmy-test".length) || "/index.html";
+      }
       if (urlPath.endsWith("/")) urlPath += "index.html";
       const file = path.join(ROOT, urlPath);
       if (!file.startsWith(ROOT)) {
@@ -342,6 +346,36 @@ async function main() {
     assert(desktop.bannerWidth >= 200 && desktop.bannerWidth <= 230, `baner na desktopie ma zły rozmiar: ${desktop.bannerWidth}`);
     assert(mobile.bannerWidth <= 390 + 1, `baner na telefonie szerszy niż viewport: ${mobile.bannerWidth}`);
 
+    // --- 7. baner testowy: ukryty na głównej, widoczny tylko na adresie testowym ---
+    const productionBanner = await page.evaluate(() => {
+      const banner = document.getElementById("baner-testowy");
+      return {
+        hidden: banner ? banner.hidden : true,
+        mfTest: document.body.classList.contains("mf-test"),
+        text: banner ? banner.textContent.trim() : "",
+      };
+    });
+    assert.strictEqual(productionBanner.hidden, true, "baner testowy jest widoczny na stronie głównej");
+    assert.strictEqual(productionBanner.mfTest, false, "klasa mf-test jest ustawiona na stronie głównej");
+    assert.match(productionBanner.text, /To strona testowa/, "baner testowy nie zawiera komunikatu");
+
+    await page.goto(`${url}moje-filmy-test/`, { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(200);
+    const testBanner = await page.evaluate(() => {
+      const banner = document.getElementById("baner-testowy");
+      return {
+        hidden: banner ? banner.hidden : true,
+        mfTest: document.body.classList.contains("mf-test"),
+        text: banner ? banner.textContent.trim() : "",
+      };
+    });
+    assert.strictEqual(testBanner.hidden, false, "baner testowy nie jest widoczny na adresie testowym");
+    assert.strictEqual(testBanner.mfTest, true, "klasa mf-test nie jest ustawiona na adresie testowym");
+    assert.match(testBanner.text, /To strona testowa/, "baner testowy nie zawiera komunikatu");
+
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(100);
+
     // --- 6. brak błędów konsoli ---
     assert.strictEqual(consoleErrors.length, 0, `błędy konsoli:\n${consoleErrors.join("\n")}`);
 
@@ -352,6 +386,7 @@ async function main() {
     console.log("   4. baner w nagłówku nad formularzem; po ukryciu #logowanie nagłówek jest widoczny i nie wychodzi za viewport");
     console.log(`   5. responsywność: 390x844 (szerokość ${mobile.bannerWidth}px), 768x1024 (szerokość ${tablet.bannerWidth}px) i 1280x800 (szerokość ${desktop.bannerWidth}px), bez poziomego przewijania`);
     console.log("   6. brak błędów konsoli i pageerror");
+    console.log("   7. baner testowy: ukryty na głównej i widoczny na adresie testowym");
   } finally {
     await browser.close();
     await new Promise((resolve) => server.close(resolve));
