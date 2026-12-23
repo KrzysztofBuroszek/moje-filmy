@@ -34,14 +34,22 @@
     <h1>Moje filmy</h1>
     <!-- stan połączenia z Firebase: kropka szara podczas łączenia, zielona gdy OK, czerwona gdy brak połączenia -->
     <p id="stan-firebase" class="wersja" role="status" aria-label="Sprawdzam połączenie z bazą">Firebase <span id="pilka-firebase" class="pilka" aria-hidden="true"></span></p>
-    <!-- pasek konta: widoczny tylko po zalogowaniu -->
+    <!-- pasek konta: widoczny tylko po zalogowaniu; przycisk zębatki otwiera ustawienia -->
     <div id="konto" class="konto" hidden>
-      <span id="uzytkownik"></span>
-      <!-- przyciski konta w jednej linii, pod adresem e-mail -->
-      <div class="konto-przyciski">
-        <button id="zmien-haslo" type="button">Zmień hasło</button>
-        <button id="wyloguj" type="button">Wyloguj</button>
+      <button id="ustawienia" class="przycisk-ustawienia" type="button"
+        aria-label="Ustawienia konta" aria-haspopup="true" aria-expanded="false" aria-controls="panel-ustawien">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+      <!-- ustawienia: adres e-mail i przyciski konta -->
+      <div id="panel-ustawien" class="panel-ustawien" role="group" aria-label="Ustawienia konta" hidden>
+        <p id="uzytkownik" class="panel-email"></p>
         <button id="o-aplikacji" type="button">O aplikacji</button>
+        <button id="zmien-haslo" type="button">Zmień hasło</button>
+        <button id="wyloguj" type="button" class="panel-wyloguj">Wyloguj</button>
       </div>
     </div>
   </header>
@@ -197,7 +205,7 @@
     <div class="logowanie-pudelko">
       <h2>O aplikacji</h2>
       <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
-      <p>Wersja <span class="wersja">v0.31.0</span></p>
+      <p>Wersja <span class="wersja">v0.32.0</span></p>
       <p>Stworzone przez BUROCH.</p>
       <p>Moje filmy to prywatna aplikacja do przeglądania filmów i seriali, prowadzenia własnych list i historii obejrzanych.</p>
       <p>Dane o filmach i serialach, w tym plakaty, opisy i obsada, pochodzą z bazy <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">The Movie Database (TMDB)</a>.</p>
@@ -259,6 +267,8 @@
   <script type="module" src="js/searches.js"></script>
   <!-- logowanie ładujemy po firebase.js (moduły uruchamiają się w tej kolejności) -->
   <script type="module" src="js/auth.js"></script>
+  <!-- ustawienia konta: zębatka w nagłówku otwiera panel z e-mailem i przyciskami -->
+  <script type="module" src="js/ustawienia.js"></script>
   <!-- historia obejrzanych (Firestore) -->
   <script type="module" src="js/watched.js"></script>
   <!-- osobiste dane: własna ocena chęci obejrzenia (Firestore) -->

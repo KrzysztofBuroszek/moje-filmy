@@ -100,14 +100,102 @@
   background: transparent;
 }
 
-/* Pasek konta w nagłówku: adres e-mail i przyciski konta */
+/* Pasek konta w nagłówku: przycisk zębatki i panel ustawień */
 .konto {
+  position: relative;
   flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 8px;
   margin-top: 4px;
   font-size: 12px;
+}
+
+/* Przycisk zębatki otwierający ustawienia konta */
+.przycisk-ustawienia {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: var(--kolor-akcentu);
+  background: #242424;
+  border: 1px solid #3a3a3a;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.przycisk-ustawienia svg {
+  width: 22px;
+  height: 22px;
+}
+
+.przycisk-ustawienia:hover {
+  background: #2e2e2e;
+  border-color: var(--kolor-akcentu);
+}
+
+.przycisk-ustawienia:focus-visible {
+  outline: 2px solid var(--kolor-akcentu);
+  outline-offset: 2px;
+}
+
+/* Panel ustawień rozwija się pod zębaką */
+.panel-ustawien {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: min(280px, calc(100vw - 32px));
+  padding: 10px;
+  background: #242424;
+  border: 1px solid #3a3a3a;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.panel-ustawien[hidden] {
+  display: none;
+}
+
+.panel-email {
+  margin: 2px 0 8px;
+  padding: 0 6px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #bbb;
+  overflow-wrap: anywhere;
+}
+
+.panel-ustawien button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 14px;
+  text-align: left;
+  color: #f2f2f2;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.panel-ustawien button:hover {
+  background: #2e2e2e;
+}
+
+.panel-ustawien button:focus-visible {
+  outline: 2px solid var(--kolor-akcentu);
+  outline-offset: -2px;
+}
+
+.panel-wyloguj {
+  color: #ff8a80;
+}
+
+.panel-wyloguj:hover {
+  background: #3a2020;
 }
 
 .konto[hidden] {
