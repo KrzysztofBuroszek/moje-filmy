@@ -1,7 +1,5 @@
-
-
 # Moje filmy
 
-Adres do testowania: https://krzysztofburoszek.github.io/moje-filmy/?test=1
+Adres testowy: https://krzysztofburoszek.github.io/moje-filmy-test/?test=1
 
-To strona testowa.
+To strona testowa. Adres produkcyjny pozostaje: https://krzysztofburoszek.github.io/moje-filmy/
