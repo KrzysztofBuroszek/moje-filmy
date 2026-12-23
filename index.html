@@ -33,7 +33,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="apple-touch-icon" href="img/icon-180.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="img/icon-180.png" type="image/png">
   <link rel="icon" href="img/icon-192.png" sizes="192x192" type="image/png">
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="css/style.css">
@@ -125,6 +125,11 @@
   </nav>
 
   <main>
+    <!-- Baner główny z logo Seansik; responsywny, bez ucinania loga -->
+    <section class="baner-glowny">
+      <img src="img/baner.png" alt="Seansik moje filmy" width="1135" height="400">
+    </section>
+
     <form id="formularz-szukania" class="szukaj" role="search">
       <input id="pole-szukania" type="search" placeholder="Wpisz tytuł filmu lub serialu" aria-label="Tytuł filmu lub serialu" maxlength="100" autocomplete="off">
       <button type="submit">Szukaj</button>
@@ -260,7 +265,7 @@
     <div class="logowanie-pudelko">
       <h2>O aplikacji</h2>
       <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
-      <p>Wersja <span class="wersja">v0.35.3</span></p>
+      <p>Wersja <span class="wersja">v0.36.0</span></p>
       <p>Stworzone przez BUROCH.</p>
       <p>Seansik moje filmy to prywatna aplikacja do przeglądania filmów i seriali, prowadzenia własnych list i historii obejrzanych.</p>
       <p>Dane o filmach i serialach, w tym plakaty, opisy i obsada, pochodzą z bazy <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">The Movie Database (TMDB)</a>.</p>

@@ -150,6 +150,28 @@ button, input, select, textarea {
   display: none;
 }
 
+/* Baner główny z logo Seansik (img/baner.png). Na telefonie pełna szerokość
+   panelu, na desktopie ograniczona do szerokości głównego panelu.
+   Proporcje 1135:400 są zachowane (aspect-ratio + object-fit: contain),
+   więc logo nie jest ucinane ani zniekształcone. */
+.baner-glowny {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 0 var(--odstep);
+  line-height: 0;
+}
+
+.baner-glowny img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1135 / 400;
+  object-fit: contain;
+  /* Cień podspodowy śledzi kształt alfa obrazu, więc nie tworzy prostokąta
+     wokół zaokrąglonej karty z logo. */
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.25));
+}
+
 body.mf-test {
   padding-top: var(--wysokosc-banera);
 }
