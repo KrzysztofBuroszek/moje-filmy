@@ -11,6 +11,7 @@
 //      bez mieszania danych.
 //   5. Ukrycie z popularnej nie ukrywa tego samego tytułu z Top 100 (osobne klucze).
 //   6. Ukrycie Top 100 przeżywa reload (odczyt z localStorage).
+//   7. Baner "To strona testowa." jest widoczny na ?test=1 i ukryty na zwykłym adresie.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -269,12 +270,48 @@ async function main() {
     assert.strictEqual(s5.first, "2001", "po reloadu ukryty 2000 nadal znika");
     assert(s5.topStored.includes("movie_2000"), "po reloadu klucz Top 100 jest wczytany");
 
+    // --- 6. Baner testowy: ?test=1 pokazuje baner, zwykły adres go nie pokazuje
+    await page.goto(`http://127.0.0.1:${port}/?test=1`, { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(
+      () => {
+        const baner = document.getElementById("baner-testowy");
+        return baner && !baner.hidden && document.body.classList.contains("mf-test");
+      },
+      null,
+      { timeout: 5000 }
+    );
+    assert.match((await page.textContent("#baner-testowy")) || "", /strona testowa/i, "baner: widoczny na ?test=1");
+    const geom = await page.evaluate(() => {
+      const baner = document.getElementById("baner-testowy").getBoundingClientRect();
+      const naglowek = document.querySelector(".naglowek").getBoundingClientRect();
+      return {
+        banerTop: Math.round(baner.top),
+        banerHeight: Math.round(baner.height),
+        naglowekTop: Math.round(naglowek.top),
+        bodyPadding: getComputedStyle(document.body).paddingTop,
+      };
+    });
+    assert.strictEqual(geom.banerTop, 0, "baner: przyklejony do góry");
+    assert(geom.banerHeight >= 40 && geom.banerHeight <= 48, `baner: wysokość kompaktowa (obecnie ${geom.banerHeight}px)`);
+    assert.strictEqual(geom.naglowekTop, 40, "baner: nagłówek startuje pod baner");
+    assert.strictEqual(geom.bodyPadding, "40px", "baner: treść nie wchodzi pod baner");
+    await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(
+      () => {
+        const baner = document.getElementById("baner-testowy");
+        return baner && baner.hidden;
+      },
+      null,
+      { timeout: 5000 }
+    );
+
     console.log("✅ Testy „Top 100” przeszły (realny UI + stub TMDb):");
     console.log("   1. Top 100: 5 stron -> 100 kart, kolejność TMDb, sortowanie nieaktywne");
     console.log("   2. Ukrycie z Top 100 -> 99, klucz w topHiddenMovies");
     console.log("   3. Szukaj <-> Top 100 bez mieszania danych");
     console.log("   4. Osobne klucze: ukrycie z popularnej nie zmienia Top 100");
     console.log("   5. Persistencja ukrycia Top 100 po reload");
+    console.log("   6. Baner testowy: widoczny na ?test=1, ukryty na zwykłym adresie");
   } catch (e) {
     console.error("❌ Testy „Top 100” NIE przeszły:");
     console.error(e && e.message ? e.message : e);

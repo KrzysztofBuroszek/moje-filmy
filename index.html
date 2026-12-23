@@ -46,6 +46,22 @@
     </div>
   </header>
 
+  <!-- Baner strony testowej: widoczny tylko na adresie z ?test=1 -->
+  <div id="baner-testowy" class="baner-testowy" role="note" hidden>To strona testowa.</div>
+  <script>
+    (function () {
+      try {
+        var parametry = new URLSearchParams(location.search);
+        var jestTest = parametry.get("test") === "1" || parametry.get("env") === "test" || /test/i.test(location.hostname);
+        if (jestTest) {
+          document.body.classList.add("mf-test");
+          var baner = document.getElementById("baner-testowy");
+          if (baner) baner.hidden = false;
+        }
+      } catch (e) {}
+    })();
+  </script>
+
   <nav class="nawigacja" aria-label="Główna nawigacja">
     <a href="#" id="zakladka-szukaj" class="aktywna">Szukaj</a>
     <a href="#" id="zakladka-top">Top 100</a>
@@ -180,7 +196,7 @@
     <div class="logowanie-pudelko">
       <h2>O aplikacji</h2>
       <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
-      <p>Wersja <span class="wersja">v0.30.0</span></p>
+      <p>Wersja <span class="wersja">v0.31.0</span></p>
       <p>Stworzone przez BUROCH.</p>
       <p>Moje filmy to prywatna aplikacja do przeglądania filmów i seriali, prowadzenia własnych list i historii obejrzanych.</p>
       <p>Dane o filmach i serialach, w tym plakaty, opisy i obsada, pochodzą z bazy <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">The Movie Database (TMDB)</a>.</p>

@@ -9,6 +9,7 @@
   --kolor-akcentu: #ffb000; /* ciepły bursztyn */
   --odstep: 16px;
   --wysokosc-nawigacji: 60px;
+  --wysokosc-banera: 40px;
   --zaokraglenie: 10px;
 }
 
@@ -44,6 +45,40 @@ body {
   margin: 0;
   font-size: 1.4rem;
   color: var(--kolor-akcentu);
+}
+
+/* Baner strony testowej: widoczny tylko na adresie testowym i zawsze na wierzchu */
+.baner-testowy {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 12px;
+  background: var(--kolor-akcentu);
+  color: #141414;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.baner-testowy[hidden] {
+  display: none;
+}
+
+body.mf-test {
+  padding-top: var(--wysokosc-banera);
+}
+
+body.mf-test .naglowek {
+  top: var(--wysokosc-banera);
+}
+
+body.mf-test .logowanie {
+  padding-top: calc(24px + var(--wysokosc-banera));
 }
 
 /* ---------- Nawigacja (na telefonie przyklejona do dołu) ---------- */
