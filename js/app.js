@@ -9,6 +9,7 @@ const typeFilter = document.getElementById("filtr-rodzaj");
 const sortSelect = document.getElementById("sortowanie");
 const filtersElement = document.getElementById("pasek-filtrow");
 const searchTab = document.getElementById("zakladka-szukaj");
+const topTab = document.getElementById("zakladka-top");
 const watchedTab = document.getElementById("zakladka-obejrzane");
 const listsTab = document.getElementById("zakladka-listy");
 const aboutScreen = document.getElementById("ekran-o-aplikacji");
@@ -84,18 +85,20 @@ function createMovieCardWithHideButton(movie, showHide = false) {
     poster.appendChild(badge);
   }
 
-    // Przycisk ukrywania filmu - pokazany tylko na liście Popularne
+    // Przycisk ukrywania filmu - pokazany na liście Popularne i Top 100
   let hideButton = null;
   if (showHide) {
     hideButton = document.createElement("button");
     hideButton.type = "button";
     hideButton.className = "karta-ukryj";
+    const topList = searchHeading === "Top 100";
+    const listLabel = topList ? "listy Top 100" : "listy popularnej";
     hideButton.textContent = "Ukryj";
-    hideButton.setAttribute("aria-label", `Ukryj "${movie.title}" z listy popularnej`);
+    hideButton.setAttribute("aria-label", `Ukryj "${movie.title}" z ${listLabel}`);
     hideButton.addEventListener("click", (e) => {
       e.stopPropagation(); // zapobiega otwarcie karty po kliknięciu w ukryj
-      if (confirm(`Czy na pewno chcesz ukryć "${movie.title}" z listy popularnej?`)) {
-        window.mfHideMovie(movie.mediaType, movie.id); // dobij siatkę do POPULAR_LIMIT
+      if (confirm(`Czy na pewno chcesz ukryć "${movie.title}" z ${listLabel}?`)) {
+        window.mfHideMovie(movie.mediaType, movie.id);
       }
     });
   }
@@ -125,11 +128,40 @@ function markMovieAsHidden(mediaType, id, removeCard = true) {
   gridElement.replaceChildren(...visibleItems);
 }
 
+// Ukrycie pozycji z Top 100: osobny zestaw i osobny localStorage, żeby ukrycie
+// z popularnej nie ukrywało tego samego tytułu z Top 100.
+function markTopAsHidden(mediaType, id) {
+  const key = `${mediaType}_${id}`;
+  const topHidden = JSON.parse(localStorage.getItem("topHiddenMovies") || "[]");
+  if (topHidden.includes(key)) {
+    return;
+  }
+  topHidden.push(key);
+  localStorage.setItem("topHiddenMovies", JSON.stringify(topHidden));
+  topHiddenKeys.add(key);
+  const card = Array.from(gridElement.querySelectorAll(".karta")).find(
+    (el) => el.dataset.id === String(id) && el.dataset.mediaType === mediaType
+  );
+  if (card) {
+    card.remove();
+  }
+}
+
+// Odczytuje ręczne ukrycia z listy Top 100 (nie wymaga konta).
+function loadTopHidden() {
+  topHiddenKeys = new Set(JSON.parse(localStorage.getItem("topHiddenMovies") || "[]"));
+}
+
 // Ukrycie pozycji z listy popularnej - wspólne dla przycisku na karcie, ekranu
 // szczegółów i dodania do listy rodzinnej. Na Popularne siatka uzupełnia się
 // z powrotem do limitu; na innych listach pozycja zostaje (ukrywana jest tylko
-// z popularnej).
+// z popularnej). Na Top 100 ukrycie działa osobno i zdejmuje kartę z siatki.
 window.mfHideMovie = (mediaType, id) => {
+  if (activeTab === "top") {
+    markTopAsHidden(mediaType, id);
+    renderList();
+    return;
+  }
   const onPopular = activeTab === "search" && searchHeading === "Popularne";
   markMovieAsHidden(mediaType, id, onPopular);
   if (onPopular) {
@@ -151,6 +183,10 @@ let myRatings = {};
 // Pozycje, które znikają z listy "Popularne": obejrzane, ocenione oraz ukryte ręcznie.
 // Klucze mają postać "movie_123" / "tv_123". Ich miejsce zajmują kolejne popularne filmy.
 let hiddenKeys = new Set();
+
+// Pozycje, które użytkownik ukrył ręcznie na liście Top 100. Osobny zestaw, bo
+// Top 100 pokazuje 100 pozycji i nie chcemy tam mieszać z historią i ocenami.
+let topHiddenKeys = new Set();
 
 // Tyle popularnych filmów pokazujemy po odfiltrowaniu
 const POPULAR_LIMIT = 20;
@@ -202,6 +238,9 @@ let currentItems = [];
 // Nagłówek widoku wyszukiwania, żeby wrócić do niego po zakładce Obejrzane
 let searchHeading = "Popularne";
 
+// Dane Szukaj sprzed wejścia na Top 100, żeby nie stracić ich przy powrocie
+let searchSnapshot = null;
+
 // Aktywna zakładka: "search", "watched" albo "lists"
 let activeTab = "search";
 
@@ -249,22 +288,28 @@ async function loadMyRatings() {
 
 // Wybiera pozycje według rodzaju i układa je według sortowania, potem pokazuje w siatce
 function renderList() {
-  // spóźniona odpowiedź z TMDb nie może nadpisać zakładki Obejrzane
-  if (activeTab !== "search") {
+  // spóźniona odpowiedź z TMDb nie może nadpisać zakładki Obejrzane ani Top 100
+  if (activeTab !== "search" && activeTab !== "top") {
     return;
   }
   const type = typeFilter.value;
   const popularView = searchHeading === "Popularne";
+  const topView = searchHeading === "Top 100";
   let visible = currentItems
     .filter((item) => type === "all" || item.mediaType === type)
     // w "Popularne" nie pokazujemy tego, co już obejrzane albo ocenione
     .filter((item) => !popularView || !hiddenKeys.has(`${item.mediaType}_${item.id}`))
-    .sort(SORTERS[sortSelect.value] || SORTERS.popularity);
+    // w "Top 100" pozycje ukryte ręcznie po prostu znikają
+    .filter((item) => !topView || !topHiddenKeys.has(`${item.mediaType}_${item.id}`))
+  // Top 100 ma zachować kolejność z TMDb; sortujemy tylko inne zakładki.
+  if (!topView) {
+    visible = visible.sort(SORTERS[sortSelect.value] || SORTERS.popularity);
+  }
   if (popularView) {
     visible = visible.slice(0, POPULAR_LIMIT);
   }
 
-  gridElement.replaceChildren(...visible.map((item) => createMovieCardWithHideButton(item, popularView)));
+  gridElement.replaceChildren(...visible.map((item) => createMovieCardWithHideButton(item, popularView || topView)));
   showMessage(visible.length ? "" : "Nie znaleziono żadnych wyników.");
 }
 
@@ -281,7 +326,7 @@ async function showMovies(heading, loadMovies) {
     fillPopular();
   } catch (error) {
     currentItems = [];
-    if (activeTab === "search") {
+    if (activeTab === "search" || activeTab === "top") {
       gridElement.replaceChildren();
       showMessage(error.message);
     }
@@ -292,8 +337,11 @@ async function showMovies(heading, loadMovies) {
 function setActiveTab(tab) {
   activeTab = tab;
   searchTab.classList.toggle("aktywna", tab === "search");
+  topTab.classList.toggle("aktywna", tab === "top");
   watchedTab.classList.toggle("aktywna", tab === "watched");
   listsTab.classList.toggle("aktywna", tab === "lists");
+  // Top 100 ma stały porządek z TMDb, więc sortowanie jest wtedy nieaktywne
+  sortSelect.disabled = tab === "top";
   searchForm.hidden = tab !== "search";
   filtersElement.hidden = tab !== "search";
   // przełącznik list i pole Oczekujących są tylko w zakładce Moje listy
@@ -306,9 +354,31 @@ function setActiveTab(tab) {
 
 // Zakładka Szukaj: wraca do ostatniej listy (popularne albo wyniki wyszukiwania)
 function showSearchTab() {
+  // Po powrocie na Szukaj przywracamy dane sprzed wejścia na Top 100.
+  if (searchHeading === "Top 100") {
+    if (searchSnapshot) {
+      searchHeading = searchSnapshot.heading;
+      currentItems = searchSnapshot.items;
+    } else {
+      searchHeading = "Popularne";
+      currentItems = [];
+    }
+    searchSnapshot = null;
+  }
   setActiveTab("search");
   headingElement.textContent = searchHeading;
   renderList();
+}
+
+// Zakładka Top 100: 100 najlepiej ocenianych filmów z TMDb. Przed wejściem
+// zapisujemy stan Szukaj, żeby powrót do niego nie tracił wyników.
+function showTopTab() {
+  if (activeTab !== "top") {
+    searchSnapshot = { heading: searchHeading, items: currentItems };
+  }
+  setActiveTab("top");
+  headingElement.textContent = "Top 100";
+  showMovies("Top 100", fetchTopRatedMovies);
 }
 
 // Zakładka Obejrzane: historia zalogowanego użytkownika, od ostatnio obejrzanych
@@ -697,6 +767,10 @@ searchTab.addEventListener("click", (event) => {
   event.preventDefault(); // to linki z href="#", więc bez tego strona skoczyłaby na górę
   showSearchTab();
 });
+topTab.addEventListener("click", (event) => {
+  event.preventDefault();
+  showTopTab();
+});
 watchedTab.addEventListener("click", (event) => {
   event.preventDefault();
   showWatchedTab();
@@ -722,7 +796,9 @@ window.addEventListener("mf-szczegoly-zamkniete", async () => {
 
 // Po zalogowaniu lub wylogowaniu wracamy do wyszukiwania, żeby nie zostały dane poprzedniej osoby
 window.addEventListener("mf-konto-zmienione", () => {
-  if (activeTab !== "search") {
+  // dane poprzedniej osoby nie mogą przetrwać zmiany konta, także na Top 100
+  searchSnapshot = null;
+  if (activeTab !== "search" || searchHeading === "Top 100") {
     showSearchTab();
   }
   searchInput.value = ""; // wpisany tekst też należy do poprzedniej osoby
@@ -735,8 +811,8 @@ window.addEventListener("mf-konto-zmienione", () => {
   myRatings = {}; // oceny też są przypisane do konta
   hiddenKeys = new Set();
   loadMyRatings().then(() => {
-    // odświeżamy listę, ale dopiero gdy ma już pozycje (inaczej zniknęłoby "Ładowanie...")
-    if (activeTab === "search" && currentItems.length > 0) {
+    // odświeżamy listę także po powrocie z Top 100
+    if (activeTab === "search") {
       renderList();
       fillPopular();
     }
@@ -815,4 +891,6 @@ document.getElementById("przycisk-zamknij-o-aplikacji").addEventListener("click"
   aboutScreen.hidden = true;
 });
 
+loadMyRatings();
+loadTopHidden();
 showMovies("Popularne", fetchPopularMovies);

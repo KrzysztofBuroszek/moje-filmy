@@ -71,6 +71,27 @@ async function fetchPopularMovies(startPage = 1, pageCount = 3) {
   return items;
 }
 
+// Pobiera 100 najlepiej ocenianych filmów z TMDb. TMDB zwraca 20 pozycji na stronę,
+// więc pięć stron daje dokładnie 100 unikalnych tytułów. Lista jest płaska,
+// więc nie paginujemy jej w aplikacji.
+async function fetchTopRatedMovies(pageCount = 5) {
+  const pageNumbers = Array.from({ length: pageCount }, (_, index) => index + 1);
+  const pages = await Promise.all(
+    pageNumbers.map((page) => requestTmdb("/movie/top_rated", { page }))
+  );
+  const seen = new Set();
+  const items = [];
+  for (const data of pages) {
+    for (const item of data.results) {
+      if (!seen.has(item.id)) {
+        seen.add(item.id);
+        items.push(normalizeItem(item, "movie"));
+      }
+    }
+  }
+  return items;
+}
+
 // Szuka seriali i filmów po tytule. Zapytania są osobne, bo wspólne wyszukiwanie TMDb ("multi")
 // potrafi wypchnąć serial za dokumenty o jego powstawaniu. Wyniki scalamy według popularności.
 async function searchTitles(title) {
