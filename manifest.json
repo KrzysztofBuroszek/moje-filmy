@@ -1,14 +1,14 @@
 {
-  "name": "Moje filmy",
-  "short_name": "Moje filmy",
-  "description": "Prywatna aplikacja do przeglądania filmów i seriali.",
+  "name": "Seansik moje filmy",
+  "short_name": "Seansik",
+  "description": "Prywatna aplikacja do przeglądania filmów i seriali i prowadzenia własnych list.",
   "lang": "pl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#1e1e1e",
-  "theme_color": "#1e1e1e",
+  "background_color": "#0F2942",
+  "theme_color": "#0F2942",
   "icons": [
     {
       "src": "img/icon-180.png",

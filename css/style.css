@@ -1,4 +1,4 @@
-/* Style aplikacji "Moje filmy": ciemny, filmowy wygląd, projekt najpierw na telefon */
+/* Style aplikacji "Seansik moje filmy": ciemny, filmowy wygląd, projekt najpierw na telefon */
 
 /* Kolory i rozmiary trzymamy w jednym miejscu, żeby łatwo je zmieniać
    Motyw Classic zostaje domyślnym; Miejski seans podmienia tylko zmienne. */
@@ -69,6 +69,28 @@ body {
   margin: 0;
   font-size: 1.4rem;
   color: var(--kolor-akcentu);
+}
+
+/* Logo: znak obok nazwy, w obu motywach. "Seansik" w akcencie,
+   "moje filmy" w kolorze drugorzędnym, żeby nazwa była czytelna. */
+.naglowek h1.logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 1.15rem;
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+.logo-znak {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+}
+
+.logo-drugi {
+  color: var(--kolor-tekstu-przygaszony);
+  font-weight: 500;
 }
 
 /* Baner strony testowej: widoczny tylko na adresie testowym i zawsze na wierzchu */

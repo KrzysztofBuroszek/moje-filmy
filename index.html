@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- kolor paska przeglądarki na telefonie -->
   <meta name="theme-color" content="#1e1e1e">
-  <title>Moje filmy</title>
+  <title>Seansik moje filmy</title>
   <!-- wczytanie zapisanego motywu przed CSS, żeby jasny motyw nie błyszczał bielą -->
   <script>
     (function () {
@@ -48,7 +48,10 @@
 <body>
   <header class="naglowek">
     <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
-    <h1>Moje filmy</h1>
+    <h1 class="logo">
+      <img class="logo-znak" src="img/logo-mark.svg" width="32" height="32" alt="">
+      <span>Seansik <span class="logo-drugi">moje filmy</span></span>
+    </h1>
     <!-- stan połączenia z Firebase: kropka szara podczas łączenia, zielona gdy OK, czerwona gdy brak połączenia -->
     <p id="stan-firebase" class="wersja" role="status" aria-label="Sprawdzam połączenie z bazą">Firebase <span id="pilka-firebase" class="pilka" aria-hidden="true"></span></p>
     <!-- pasek konta: widoczny tylko po zalogowaniu; przycisk zębatki otwiera ustawienia -->
@@ -188,7 +191,7 @@
   <!-- Ekran logowania: zasłania aplikację, dopóki nikt nie jest zalogowany -->
   <section id="logowanie" class="logowanie" aria-label="Logowanie">
     <div class="logowanie-pudelko">
-      <h2>Moje filmy</h2>
+      <h2>Seansik moje filmy</h2>
       <p id="logowanie-ladowanie">Sprawdzam logowanie…</p>
       <form id="formularz-logowania" hidden>
         <p>Zaloguj się lub załóż konto.</p>
@@ -227,9 +230,9 @@
     <div class="logowanie-pudelko">
       <h2>O aplikacji</h2>
       <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
-      <p>Wersja <span class="wersja">v0.32.2</span></p>
+      <p>Wersja <span class="wersja">v0.32.3</span></p>
       <p>Stworzone przez BUROCH.</p>
-      <p>Moje filmy to prywatna aplikacja do przeglądania filmów i seriali, prowadzenia własnych list i historii obejrzanych.</p>
+      <p>Seansik moje filmy to prywatna aplikacja do przeglądania filmów i seriali, prowadzenia własnych list i historii obejrzanych.</p>
       <p>Dane o filmach i serialach, w tym plakaty, opisy i obsada, pochodzą z bazy <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">The Movie Database (TMDB)</a>.</p>
       <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       <!-- oficjalne logo TMDB, celowo małe: ma być mniej widoczne niż nazwa aplikacji -->

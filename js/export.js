@@ -52,7 +52,7 @@ function addSection(parts, heading, lines) {
 function buildMarkdown({ watched, personal, pending, family, familyItems }) {
   const today = formatDay(Date.now() / 1000);
   const watchedKeys = new Set(watched.map((item) => `${item.mediaType}_${item.id}`));
-  const parts = [`---\ntyp: kopia-moje-filmy\ndata: ${today}\n---\n\n# Moje filmy: kopia z ${today}`];
+  const parts = [`---\ntyp: kopia-moje-filmy\ndata: ${today}\n---\n\n# Seansik moje filmy: kopia z ${today}`];
 
   const want = personal
     .filter((item) => item.rating && !watchedKeys.has(`${item.mediaType}_${item.id}`))
@@ -110,7 +110,7 @@ async function prepareExport() {
   showExportMessage("Przygotowuję kopię...");
   try {
     exportText = buildMarkdown(await collectData());
-    exportFileName = `moje-filmy-kopia-${formatDay(Date.now() / 1000)}.md`;
+    exportFileName = `seansik-moje-filmy-kopia-${formatDay(Date.now() / 1000)}.md`;
     // udostępnianie plików jest dostępne w Safari na iPhonie; gdzie go nie ma, zostaje pobieranie
     const testFile = new File([exportText], exportFileName, { type: "text/plain" });
     exportShareButton.hidden = !(navigator.canShare && navigator.canShare({ files: [testFile] }));

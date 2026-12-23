@@ -1,4 +1,4 @@
-# Moje filmy
+# Seansik moje filmy
 
 Adres testowy: https://krzysztofburoszek.github.io/moje-filmy-test/
 
