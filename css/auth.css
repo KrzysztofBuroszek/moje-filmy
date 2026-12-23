@@ -9,8 +9,8 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: #141414;
-  color: #eee;
+  background: var(--kolor-tla);
+  color: var(--kolor-tekstu);
 }
 
 /* display:flex nadpisuje atrybut hidden, więc ukrywamy go jawnie */
@@ -21,16 +21,21 @@
 .logowanie-pudelko {
   width: 100%;
   max-width: 360px;
+  padding: 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.22);
 }
 
 .logowanie-pudelko h2 {
   margin: 0 0 8px;
-  color: #f5a623;
+  color: var(--kolor-akcentu);
 }
 
 .logowanie-pudelko p {
   margin: 0 0 16px;
-  color: #bbb;
+  color: var(--kolor-tekstu-przygaszony);
 }
 
 .logowanie-pudelko label {
@@ -46,10 +51,14 @@
   min-height: 48px;
   padding: 0 12px;
   font-size: 16px;
-  color: #eee;
-  background: #222;
-  border: 1px solid #444;
+  color: var(--kolor-tekstu);
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
+}
+
+.logowanie-pudelko input::placeholder {
+  color: var(--text-muted);
 }
 
 .logowanie-pudelko button {
@@ -68,26 +77,34 @@
 }
 
 .przycisk-glowny {
-  color: #141414;
-  background: #f5a623;
+  color: var(--on-accent);
+  background: var(--kolor-akcentu);
+}
+
+.przycisk-glowny:hover {
+  background: var(--accent-hover);
 }
 
 .przycisk-dodatkowy {
-  color: #f5a623;
+  color: var(--kolor-akcentu);
   background: transparent;
-  border: 1px solid #f5a623 !important;
+  border: 1px solid var(--kolor-akcentu) !important;
+}
+
+.przycisk-dodatkowy:hover {
+  background: var(--accent-soft);
 }
 
 .logowanie-komunikat {
   min-height: 1.2em;
   margin-top: 12px;
-  color: #ff8a80;
+  color: var(--status-blad);
   font-size: 14px;
 }
 
 /* komunikat o powodzeniu (np. wysłano e-mail, hasło zmienione) jest zielony zamiast czerwonego */
 .logowanie-komunikat.udany {
-  color: #9ccc65;
+  color: var(--status-ok);
 }
 
 /* mały przycisk w formie linku, np. „Nie pamiętam hasła” */
@@ -95,9 +112,13 @@
   min-height: 44px;
   font-size: 14px;
   font-weight: 400;
-  color: #bbb;
+  color: var(--kolor-tekstu-przygaszony);
   text-decoration: underline;
   background: transparent;
+}
+
+.logowanie-pudelko .przycisk-link:hover {
+  color: var(--kolor-akcentu);
 }
 
 /* Pasek konta w nagłówku: zębatka przy prawym górnym rogu, na wysokości tytułu */
@@ -122,8 +143,8 @@
   height: 40px;
   padding: 0;
   color: var(--kolor-akcentu);
-  background: #242424;
-  border: 1px solid #3a3a3a;
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
   cursor: pointer;
 }
@@ -134,7 +155,7 @@
 }
 
 .przycisk-ustawienia:hover {
-  background: #2e2e2e;
+  background: var(--bg-surface);
   border-color: var(--kolor-akcentu);
 }
 
@@ -151,10 +172,10 @@
   z-index: 30;
   width: min(280px, calc(100vw - 32px));
   padding: 10px;
-  background: #242424;
-  border: 1px solid #3a3a3a;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
   border-radius: 12px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
 }
 
 .panel-ustawien[hidden] {
@@ -166,8 +187,56 @@
   padding: 0 6px;
   font-size: 13px;
   line-height: 1.4;
-  color: #bbb;
+  color: var(--kolor-tekstu-przygaszony);
   overflow-wrap: anywhere;
+}
+
+/* Lista motywów w panelu ustawień */
+.panel-motywy {
+  margin: 6px 0 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.panel-podpis {
+  margin: 0 0 4px;
+  padding: 0 8px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.panel-motywy button {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  font-size: 14px;
+  text-align: left;
+  color: var(--kolor-tekstu);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.panel-motywy button:hover {
+  background: var(--bg-surface-alt);
+}
+
+.panel-motywy button[aria-pressed="true"] {
+  color: var(--kolor-tekstu);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.panel-motywy button[aria-pressed="true"]::before {
+  content: "●";
+  margin-right: 6px;
+  color: var(--kolor-akcentu);
+  font-size: 0.7em;
 }
 
 .panel-ustawien button {
@@ -176,7 +245,7 @@
   padding: 0 12px;
   font-size: 14px;
   text-align: left;
-  color: #f2f2f2;
+  color: var(--kolor-tekstu);
   background: transparent;
   border: 0;
   border-radius: 8px;
@@ -184,7 +253,14 @@
 }
 
 .panel-ustawien button:hover {
-  background: #2e2e2e;
+  background: var(--bg-surface-alt);
+}
+
+/* stan wyboru motywu musi wygrywać z :hover, inaczej pod kursorem wybrana opcja wygląda jak nieaktywna */
+.panel-ustawien button[aria-pressed="true"] {
+  color: var(--kolor-tekstu);
+  background: var(--accent-soft);
+  font-weight: 600;
 }
 
 .panel-ustawien button:focus-visible {
@@ -193,23 +269,24 @@
 }
 
 .panel-wyloguj {
-  color: #ff8a80;
+  color: var(--status-blad);
 }
 
 .panel-wyloguj:hover {
-  background: #3a2020;
+  background: var(--status-blad-soft);
 }
 
 .konto[hidden] {
   display: none;
 }
 
-.konto button {
+/* tylko inne przyciski bezpośrednie w karcie konta — zębatka ma własny styl .przycisk-ustawienia */
+.konto > button:not(.przycisk-ustawienia) {
   min-height: 32px;
   padding: 0 12px;
   font-size: 12px;
-  color: #f5a623;
+  color: var(--kolor-akcentu);
   background: transparent;
-  border: 1px solid #f5a623;
+  border: 1px solid var(--kolor-akcentu);
   border-radius: 6px;
 }

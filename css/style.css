@@ -1,12 +1,36 @@
 /* Style aplikacji "Moje filmy": ciemny, filmowy wygląd, projekt najpierw na telefon */
 
-/* Kolory i rozmiary trzymamy w jednym miejscu, żeby łatwo je zmieniać */
+/* Kolory i rozmiary trzymamy w jednym miejscu, żeby łatwo je zmieniać
+   Motyw Classic zostaje domyślnym; Miejski seans podmienia tylko zmienne. */
 :root {
-  --kolor-tla: #121212;
-  --kolor-powierzchni: #1e1e1e;
-  --kolor-tekstu: #f2f2f2;
-  --kolor-tekstu-przygaszony: #a0a0a0;
-  --kolor-akcentu: #ffb000; /* ciepły bursztyn */
+  --bg-app: #121212;
+  --bg-surface: #1e1e1e;
+  --bg-surface-alt: #2a2a2a;
+  --bg-nav: #1e1e1e;
+  --text-primary: #f2f2f2;
+  --text-secondary: #a0a0a0;
+  --text-muted: #8a8a8a;
+  --accent: #ffb000;
+  --accent-hover: #ffd166;
+  --accent-soft: rgba(255, 176, 0, 0.14);
+  --on-accent: #121212;
+  --border-subtle: #333333;
+  --border-strong: #444444;
+  --status-ok: #2ecc71;
+  --badge-bg: rgba(0, 0, 0, 0.75);
+  --badge-text: #ffffff;
+  --badge-border: rgba(255, 255, 255, 0.35);
+  --status-blad: #ff8a80;
+  --status-blad-soft: #3a2020;
+
+  /* Starsze nazwy, które używają resztu stylu: podpinamy je pod nowe zmienne,
+     żeby każdy motyw automatycznie zmienił też je. */
+  --kolor-tla: var(--bg-app);
+  --kolor-powierzchni: var(--bg-surface);
+  --kolor-tekstu: var(--text-primary);
+  --kolor-tekstu-przygaszony: var(--text-secondary);
+  --kolor-akcentu: var(--accent);
+
   --odstep: 16px;
   --wysokosc-nawigacji: 60px;
   --wysokosc-banera: 40px;
@@ -59,7 +83,7 @@ body {
   min-height: 40px;
   padding: 8px 12px;
   background: var(--kolor-akcentu);
-  color: #141414;
+  color: var(--on-accent);
   text-align: center;
   font-size: 14px;
   font-weight: 700;
@@ -91,7 +115,7 @@ body.mf-test .logowanie {
   z-index: 10;
   display: flex;
   background: var(--kolor-powierzchni);
-  border-top: 1px solid #333;
+  border-top: 1px solid var(--border-subtle);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -154,7 +178,7 @@ main h2 {
 /* miejsce na plakat w proporcjach 2:3 */
 .karta-plakat {
   aspect-ratio: 2 / 3;
-  background: #2a2a2a;
+  background: var(--bg-surface-alt);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -177,15 +201,16 @@ main h2 {
   padding: 0 12px;
   font-size: 0.8rem;
   font-weight: 600;
-  color: #fff;
-  background: rgba(0, 0, 0, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: var(--badge-text);
+  background: var(--badge-bg);
+  border: 1px solid var(--badge-border);
   border-radius: var(--zaokraglenie);
   cursor: pointer;
 }
 
 .karta-ukryj:hover {
-  background: rgba(0, 0, 0, 0.9);
+  background: var(--badge-bg);
+  filter: brightness(1.15);
 }
 
 .karta-ukryj:focus-visible,
@@ -211,7 +236,7 @@ main h2 {
   font-size: 1rem;
   color: var(--kolor-tekstu);
   background: var(--kolor-powierzchni);
-  border: 1px solid #444;
+  border: 1px solid var(--border-strong);
   border-radius: var(--zaokraglenie);
 }
 
@@ -220,10 +245,14 @@ main h2 {
   padding: 0 20px;
   font-size: 1rem;
   font-weight: 600;
-  color: #121212;
+  color: var(--on-accent);
   background: var(--kolor-akcentu);
   border: none;
   border-radius: var(--zaokraglenie);
+}
+
+.szukaj button:hover {
+  background: var(--accent-hover);
 }
 
 /* ---------- Filtr i sortowanie ---------- */
@@ -243,7 +272,7 @@ main h2 {
   font-size: 1rem;
   color: var(--kolor-tekstu);
   background: var(--kolor-powierzchni);
-  border: 1px solid #444;
+  border: 1px solid var(--border-strong);
   border-radius: var(--zaokraglenie);
 }
 
@@ -301,7 +330,7 @@ main h2 {
   font-weight: 600;
   color: var(--kolor-akcentu);
   background: var(--kolor-powierzchni);
-  border: 1px solid #444;
+  border: 1px solid var(--border-strong);
   border-radius: var(--zaokraglenie);
 }
 
@@ -335,4 +364,46 @@ main h2 {
   .siatka {
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   }
+}
+
+/* ---------- Motyw „Miejski seans” (jasny) ----------
+   Klasyczny motyw bez data-theme pozostaje bez zmian. Ten blok tylko
+   podmienia zmienne kolory, więc wszystkie style korzystające z nich
+   przechodzą na jasną paletę bez duplikowania reguł. */
+:root[data-theme="miejski-seans"] {
+  /* Tła i powierzchnie */
+  --bg-app: #F6F8FB;
+  --bg-surface: #FFFFFF;
+  --bg-surface-alt: #EEF2F6;
+  --bg-nav: #FFFFFF;
+
+  /* Tekst i ikony */
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+
+  /* Akcent (granat) */
+  --accent: #0F2942;
+  --accent-hover: #183B5E;
+  --accent-soft: #E2E8F0;
+  --on-accent: #FFFFFF;
+
+  /* Obramowania i separatory */
+  --border-subtle: #DCE3EC;
+  --border-strong: #CBD5E1;
+
+  /* Statusy */
+  --status-ok: #0D9488;
+  --badge-bg: rgba(15, 23, 42, 0.78);
+  --badge-text: #FFFFFF;
+  --badge-border: rgba(255, 255, 255, 0.2);
+  --status-blad: #b42318;
+  --status-blad-soft: #fef2f2;
+
+  /* Starsze nazwy z reszty stylu */
+  --kolor-tla: var(--bg-app);
+  --kolor-powierzchni: var(--bg-surface);
+  --kolor-tekstu: var(--text-primary);
+  --kolor-tekstu-przygaszony: var(--text-secondary);
+  --kolor-akcentu: var(--accent);
 }

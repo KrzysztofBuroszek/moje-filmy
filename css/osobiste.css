@@ -7,17 +7,17 @@
   margin: 16px 0;
   font-size: 16px;
   font-weight: 600;
-  color: #f5a623;
+  color: var(--kolor-akcentu);
   background: transparent;
-  border: 1px solid #f5a623;
+  border: 1px solid var(--kolor-akcentu);
   border-radius: 8px;
   cursor: pointer;
 }
 
 /* po oznaczeniu jako obejrzane przycisk jest wypełniony */
 .przycisk-obejrzane.aktywny {
-  color: #141414;
-  background: #f5a623;
+  color: var(--on-accent);
+  background: var(--kolor-akcentu);
 }
 
 .przycisk-obejrzane:disabled {
@@ -32,7 +32,7 @@
   gap: 8px;
   margin: 8px 0 0;
   font-size: 14px;
-  color: #bbb;
+  color: var(--text-secondary);
 }
 
 .ostatnie[hidden] {
@@ -43,9 +43,9 @@
   min-height: 40px;
   padding: 0 14px;
   font-size: 14px;
-  color: #eee;
-  background: #222;
-  border: 1px solid #444;
+  color: var(--kolor-tekstu);
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-strong);
   border-radius: 20px;
   cursor: pointer;
 }
@@ -58,7 +58,7 @@
 .ocena-wlasna .pasek-podpis {
   margin: 0 0 6px;
   font-size: 12px;
-  color: #a0a0a0;
+  color: var(--text-secondary);
 }
 
 .ocena-przyciski {
@@ -71,16 +71,16 @@
   min-height: 44px;
   font-size: 18px;
   font-weight: 600;
-  color: #f5a623;
+  color: var(--kolor-akcentu);
   background: transparent;
-  border: 1px solid #f5a623;
+  border: 1px solid var(--kolor-akcentu);
   border-radius: 8px;
   cursor: pointer;
 }
 
 .ocena-przycisk.aktywny {
-  color: #141414;
-  background: #f5a623;
+  color: var(--on-accent);
+  background: var(--kolor-akcentu);
 }
 
 .ocena-przycisk:disabled {
@@ -100,9 +100,9 @@
   padding: 10px 12px;
   font-family: inherit;
   font-size: 16px;
-  color: #eee;
-  background: #222;
-  border: 1px solid #444;
+  color: var(--kolor-tekstu);
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
   resize: vertical;
 }
@@ -117,9 +117,9 @@
   margin-top: 8px;
   font-size: 16px;
   font-weight: 600;
-  color: #f5a623;
+  color: var(--kolor-akcentu);
   background: transparent;
-  border: 1px solid #f5a623;
+  border: 1px solid var(--kolor-akcentu);
   border-radius: 8px;
   cursor: pointer;
 }
@@ -142,8 +142,8 @@
   padding: 2px 8px;
   font-size: 13px;
   font-weight: 600;
-  color: #f5a623;
-  background: rgba(0, 0, 0, 0.75);
+  color: var(--badge-text);
+  background: var(--badge-bg);
   border-radius: 12px;
 }
 
@@ -163,8 +163,8 @@
   font-size: clamp(9px, 5.5cqw, 16px);
   font-weight: 600;
   line-height: 1;
-  color: var(--kolor-tekstu);
-  background: rgba(0, 0, 0, 0.78);
+  color: var(--badge-text);
+  background: var(--badge-bg);
   border-radius: 0;
   overflow: hidden;
 }
@@ -193,8 +193,8 @@
   bottom: 0;
   margin: auto calc(-1 * var(--odstep)) 0;
   padding: 12px var(--odstep) calc(12px + env(safe-area-inset-bottom));
-  background: var(--kolor-tla);
-  border-top: 1px solid #333;
+  background: var(--bg-nav);
+  border-top: 1px solid var(--border-subtle);
 }
 
 /* zawartość paska ma tę samą maksymalną szerokość co treść */
@@ -208,7 +208,7 @@
   margin-top: 0;
   margin-bottom: 8px;
   font-size: 14px;
-  color: #ff8a80;
+  color: var(--status-blad);
 }
 
 /* rząd z przyciskami Wróć i Obejrzane obok siebie */
@@ -232,8 +232,9 @@
 /* przycisk "Ukryj" w dolnym pasku szczegółów (kolor ostrzegawczy) */
 .pasek-rzad .przycisk-ukryj {
   flex: 1;
-  color: #ff8a80;
-  border-color: #ff8a80;
+  color: var(--status-blad);
+  background: transparent;
+  border: 1px solid var(--status-blad);
 }
 
 /* Przełącznik list w zakładce Moje listy (Chcę zobaczyć / Oczekujące) */
@@ -251,18 +252,18 @@
   flex: 1;
   min-height: 44px;
   font-size: 16px;
-  color: #eee;
-  background: #222;
-  border: 1px solid #444;
+  color: var(--kolor-tekstu);
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
   cursor: pointer;
 }
 
 .przelacznik button.aktywna {
-  color: #141414;
+  color: var(--on-accent);
   font-weight: 600;
-  background: #f5a623;
-  border-color: #f5a623;
+  background: var(--kolor-akcentu);
+  border-color: var(--kolor-akcentu);
 }
 
 /* Oczekujące: pole dodawania i lista tytułów */
@@ -283,7 +284,7 @@
   gap: 12px;
   min-height: 52px;
   padding: 4px 0;
-  border-bottom: 1px solid #333;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .oczekujace-wiersz span {
@@ -295,9 +296,9 @@
   min-height: 44px;
   padding: 0 16px;
   font-size: 14px;
-  color: #ff8a80;
+  color: var(--status-blad);
   background: transparent;
-  border: 1px solid #ff8a80;
+  border: 1px solid var(--status-blad);
   border-radius: 8px;
   cursor: pointer;
 }
@@ -307,9 +308,9 @@
   min-height: 44px;
   padding: 0 8px;
   font-size: 16px;
-  color: #eee;
-  background: #222;
-  border: 1px solid #444;
+  color: var(--kolor-tekstu);
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
 }
 
@@ -334,8 +335,8 @@
 }
 
 .oczekujace-wiersz .wybor-przycisk {
-  color: #f5a623;
-  border-color: #f5a623;
+  color: var(--kolor-akcentu);
+  border-color: var(--kolor-akcentu);
 }
 
 /* Kolor adresu e-mail w panelu ustawień jest zdefiniowany w css/auth.css */
@@ -366,7 +367,7 @@
   margin: 4px 0 8px;
   font-size: 28px;
   letter-spacing: 4px;
-  color: #f5a623;
+  color: var(--kolor-akcentu);
   user-select: all;
 }
 
@@ -374,9 +375,9 @@
   min-height: 44px;
   padding: 0 16px;
   font-size: 14px;
-  color: #ff8a80;
+  color: var(--status-blad);
   background: transparent;
-  border: 1px solid #ff8a80;
+  border: 1px solid var(--status-blad);
   border-radius: 8px;
   cursor: pointer;
 }
@@ -403,5 +404,5 @@
 
 #ekran-o-aplikacji h3 {
   margin: 16px 0 8px;
-  color: #f5a623;
+  color: var(--kolor-akcentu);
 }

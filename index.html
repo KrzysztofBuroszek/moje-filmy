@@ -7,6 +7,23 @@
   <!-- kolor paska przeglądarki na telefonie -->
   <meta name="theme-color" content="#1e1e1e">
   <title>Moje filmy</title>
+  <!-- wczytanie zapisanego motywu przed CSS, żeby jasny motyw nie błyszczał bielą -->
+  <script>
+    (function () {
+      try {
+        var zapisany = localStorage.getItem("mf-theme");
+        if (zapisany === "klasyczny") {
+          document.documentElement.removeAttribute("data-theme");
+        } else if (zapisany) {
+          document.documentElement.setAttribute("data-theme", zapisany);
+        }
+        var kolorPaska = document.querySelector('meta[name="theme-color"]');
+        if (kolorPaska) {
+          kolorPaska.setAttribute("content", zapisany === "miejski-seans" ? "#F6F8FB" : "#1e1e1e");
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="apple-touch-icon" href="img/icon-180.png">
   <link rel="icon" href="img/icon-192.png" sizes="192x192" type="image/png">
   <link rel="manifest" href="manifest.json">
@@ -47,6 +64,11 @@
       <!-- ustawienia: adres e-mail i przyciski konta -->
       <div id="panel-ustawien" class="panel-ustawien" role="group" aria-label="Ustawienia konta" hidden>
         <p id="uzytkownik" class="panel-email"></p>
+        <div class="panel-motywy" role="group" aria-label="Motyw interfejsu">
+          <p class="panel-podpis">Motyw</p>
+          <button type="button" data-theme-wybor="klasyczny" aria-pressed="true">Classic</button>
+          <button type="button" data-theme-wybor="miejski-seans" aria-pressed="false">Miejski seans</button>
+        </div>
         <button id="o-aplikacji" type="button">O aplikacji</button>
         <button id="zmien-haslo" type="button">Zmień hasło</button>
         <button id="wyloguj" type="button" class="panel-wyloguj">Wyloguj</button>
@@ -268,6 +290,7 @@
   <!-- logowanie ładujemy po firebase.js (moduły uruchamiają się w tej kolejności) -->
   <script type="module" src="js/auth.js"></script>
   <!-- ustawienia konta: zębatka w nagłówku otwiera panel z e-mailem i przyciskami -->
+  <script type="module" src="js/motywy.js"></script>
   <script type="module" src="js/ustawienia.js"></script>
   <!-- historia obejrzanych (Firestore) -->
   <script type="module" src="js/watched.js"></script>
