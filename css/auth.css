@@ -100,14 +100,16 @@
   background: transparent;
 }
 
-/* Pasek konta w nagłówku: przycisk zębatki i panel ustawień */
+/* Pasek konta w nagłówku: zębatka przy prawym górnym rogu, na wysokości tytułu */
 .konto {
-  position: relative;
-  flex-wrap: wrap;
+  position: absolute;
+  top: calc(var(--odstep) + env(safe-area-inset-top));
+  right: calc(var(--odstep) + env(safe-area-inset-right));
+  left: auto;
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 4px;
+  margin: 0;
   font-size: 12px;
 }
 
