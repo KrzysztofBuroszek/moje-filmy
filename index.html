@@ -46,13 +46,13 @@
     </div>
   </header>
 
-  <!-- Baner strony testowej: widoczny tylko na adresie z ?test=1 -->
+  <!-- Baner strony testowej: widoczny zawsze na tej kopii testowej -->
   <div id="baner-testowy" class="baner-testowy" role="note" hidden>To strona testowa.</div>
   <script>
     (function () {
       try {
         var parametry = new URLSearchParams(location.search);
-        var jestTest = parametry.get("test") === "1" || parametry.get("env") === "test" || /test/i.test(location.hostname);
+        var jestTest = true;
         if (jestTest) {
           document.body.classList.add("mf-test");
           var baner = document.getElementById("baner-testowy");
