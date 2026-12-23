@@ -233,10 +233,14 @@
 }
 
 .panel-motywy button[aria-pressed="true"]::before {
-  content: "●";
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: none;
   margin-right: 6px;
-  color: var(--kolor-akcentu);
-  font-size: 0.7em;
+  border-radius: 50%;
+  background: var(--kolor-akcentu);
 }
 
 .panel-ustawien button {

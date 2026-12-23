@@ -7,6 +7,10 @@
   <!-- kolor paska przeglądarki na telefonie -->
   <meta name="theme-color" content="#1e1e1e">
   <title>Seansik moje filmy</title>
+  <!-- Inter: główny krój aplikacji, z fallbackiem systemowym -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- wczytanie zapisanego motywu przed CSS, żeby jasny motyw nie błyszczał bielą -->
   <script>
     (function () {
@@ -46,6 +50,42 @@
   </style>
 </head>
 <body>
+  <!-- Zestaw ikon: jedne wektory, wspólny rozmiar i jedna krzywa. -->
+  <svg class="ikony-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <defs>
+      <symbol id="icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m20 20-3.5-3.5"></path>
+      </symbol>
+      <symbol id="icon-top" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m12 3 9 5-9 5-9-5 9-5Z"></path>
+        <path d="M3 12l9 5 9-5"></path>
+      </symbol>
+      <symbol id="icon-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 6h13M8 12h13M8 18h13"></path>
+        <path d="M3 6h.01M3 12h.01M3 18h.01"></path>
+      </symbol>
+      <symbol id="icon-watched" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"></circle>
+        <path d="m8.5 12 2.5 2.5 4.5-5"></path>
+      </symbol>
+      <symbol id="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 6 9 17l-5-5"></path>
+      </symbol>
+      <symbol id="icon-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m12 3.5 2.55 5.16 5.68.83-4.11 4 1 5.66-5.13-2.68-5.13 2.68 1-5.66-4.11-4 5.68-.83L12 3.5Z"></path>
+      </symbol>
+      <symbol id="icon-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 12H5"></path>
+        <path d="m11 18-6-6 6-6"></path>
+      </symbol>
+      <symbol id="icon-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </symbol>
+    </defs>
+  </svg>
+
   <header class="naglowek">
     <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
     <h1 class="logo">
@@ -58,11 +98,7 @@
     <div id="konto" class="konto" hidden>
       <button id="ustawienia" class="przycisk-ustawienia" type="button"
         aria-label="Ustawienia konta" aria-haspopup="true" aria-expanded="false" aria-controls="panel-ustawien">
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="3"></circle>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-        </svg>
+        <svg class="ikona ikona--przycisk" aria-hidden="true" focusable="false"><use href="#icon-gear"></use></svg>
       </button>
       <!-- ustawienia: adres e-mail i przyciski konta -->
       <div id="panel-ustawien" class="panel-ustawien" role="group" aria-label="Ustawienia konta" hidden>
@@ -96,10 +132,10 @@
   </script>
 
   <nav class="nawigacja" aria-label="Główna nawigacja">
-    <a href="#" id="zakladka-szukaj" class="aktywna">Szukaj</a>
-    <a href="#" id="zakladka-top">Top 100</a>
-    <a href="#" id="zakladka-listy">Moje listy</a>
-    <a href="#" id="zakladka-obejrzane">Obejrzane</a>
+    <a href="#" id="zakladka-szukaj" class="aktywna"><svg class="ikona ikona--nawigacja" aria-hidden="true" focusable="false"><use href="#icon-search"></use></svg><span>Szukaj</span></a>
+    <a href="#" id="zakladka-top"><svg class="ikona ikona--nawigacja" aria-hidden="true" focusable="false"><use href="#icon-top"></use></svg><span>Top 100</span></a>
+    <a href="#" id="zakladka-listy"><svg class="ikona ikona--nawigacja" aria-hidden="true" focusable="false"><use href="#icon-list"></use></svg><span>Moje listy</span></a>
+    <a href="#" id="zakladka-obejrzane"><svg class="ikona ikona--nawigacja" aria-hidden="true" focusable="false"><use href="#icon-watched"></use></svg><span>Obejrzane</span></a>
   </nav>
 
   <main>
@@ -230,7 +266,7 @@
     <div class="logowanie-pudelko">
       <h2>O aplikacji</h2>
       <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
-      <p>Wersja <span class="wersja">v0.32.3</span></p>
+      <p>Wersja <span class="wersja">v0.33.0</span></p>
       <p>Stworzone przez BUROCH.</p>
       <p>Seansik moje filmy to prywatna aplikacja do przeglądania filmów i seriali, prowadzenia własnych list i historii obejrzanych.</p>
       <p>Dane o filmach i serialach, w tym plakaty, opisy i obsada, pochodzą z bazy <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">The Movie Database (TMDB)</a>.</p>
@@ -279,9 +315,10 @@
     })();
   </script>
 
-  <!-- kolejność ma znaczenie: ustawienia, API, szczegóły, na końcu widok listy -->
+  <!-- kolejność ma znaczenie: ustawienia, API, ikony, szczegóły, na końcu widok listy -->
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/ikony.js"></script>
   <script src="js/details.js"></script>
   <script src="js/app.js"></script>
   <!-- kopia zapasowa do pliku Markdown (korzysta z modułów dopiero po kliknięciu) -->
