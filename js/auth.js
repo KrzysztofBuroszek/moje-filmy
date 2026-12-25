@@ -6,12 +6,16 @@ import {
   onAuthStateChanged,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  signInAnonymously,
+  linkWithCredential,
   signOut,
   sendPasswordResetEmail,
   EmailAuthProvider,
   reauthenticateWithCredential,
   updatePassword
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { przeniesDane } from "./migracja.js";
+import { decyzjaPrzyZalozeniu } from "./logika-konta.js";
 
 // Elementy strony: ekran logowania
 const ekranLogowania = document.getElementById("logowanie");
@@ -29,6 +33,11 @@ const paskiKonta = document.getElementById("konto");
 const napisUzytkownik = document.getElementById("uzytkownik");
 const przyciskZmienHaslo = document.getElementById("zmien-haslo");
 const przyciskWyloguj = document.getElementById("wyloguj");
+const przyciskZalozKonto = document.getElementById("przycisk-zaloz-konto");
+const przyciskAnuluj = document.getElementById("przycisk-anuluj");
+
+// Tryb „Załóż konto” (otwiera ekran logowania w trybie rejestracji)
+let trybZalozenia = false;
 
 // Elementy strony: ekran zmiany hasła
 const panelHasla = document.getElementById("zmiana-hasla");
@@ -100,6 +109,36 @@ async function wykonaj(akcja) {
     ustawKomunikat(komunikat, opiszBlad(blad));
   } finally {
     ustawZajety(false);
+  }
+}
+
+// Logowanie albo zakładanie konta. Na koncie anonimowym (konto na próbę):
+//  - łączymy je z nowym e-mailem (ten sam UID, więc listy zostają na miejscu);
+//  - jeśli e-mail już ma konto, logujemy się nim i przenosimy dane z konta
+//    anonimowego (kopiujemy listy, oceny, oczekujące i historię, potem kasujemy
+//    dane konta anonimowego).
+async function zalogujLubZaloz(auth, email, haslo) {
+  const obecny = auth.currentUser;
+  if (obecny && obecny.isAnonymous) {
+    try {
+      await linkWithCredential(obecny, EmailAuthProvider.credential(email, haslo));
+      return;
+    } catch (blad) {
+      if (blad.code !== "auth/email-already-in-use") throw blad;
+      const staryUid = obecny.uid;
+      const decyzja = decyzjaPrzyZalozeniu({ anonimowy: true, emailIstnieje: true, rejestracja: trybZalozenia });
+      if (decyzja !== "przeniesienie") throw blad;
+      await signInWithEmailAndPassword(auth, email, haslo);
+      await przeniesDane(staryUid, auth.currentUser.uid);
+      // odświeżamy listy, które app wczytała dla nowego konta przed kopiowaniem
+      window.dispatchEvent(new Event("mf-konto-zmienione"));
+      return;
+    }
+  }
+  if (trybZalozenia) {
+    await createUserWithEmailAndPassword(auth, email, haslo);
+  } else {
+    await signInWithEmailAndPassword(auth, email, haslo);
   }
 }
 
@@ -177,14 +216,73 @@ function start() {
 
   formularz.addEventListener("submit", function (zdarzenie) {
     zdarzenie.preventDefault();
-    wykonaj(signInWithEmailAndPassword);
+    // „Zaloguj się” nigdy nie tworzy konta; na koncie anonimowym próbuje je
+    // połączyć z e-mailem, a gdy e-mail już istnieje - przenosi dane
+    trybZalozenia = false;
+    wykonaj(zalogujLubZaloz);
   });
   przyciskZaloz.addEventListener("click", function () {
-    wykonaj(createUserWithEmailAndPassword);
+    trybZalozenia = true;
+    wykonaj(zalogujLubZaloz);
   });
   przyciskWyloguj.addEventListener("click", function () {
     signOut(window.mfFirebase.auth);
   });
+
+  // Konto na próbę: jeśli nikt nie jest zalogowany, tworzymy anonimowe konto,
+  // żeby listy, oceny i oczekujące trafiały do bazy od razu. Użytkownik może
+  // je później połączyć z e-mailem (to samo konto i UID) albo, gdy e-mail
+  // już ma konto, przenieść tam dane.
+  // W testach (localhost, ?test=1, strona moje-filmy-test) nie tworzymy
+  // anonimowego konta, żeby testy nie zależały od bazy użytkowników.
+  const jestTest =
+    new URLSearchParams(location.search).has("test") ||
+    location.pathname.indexOf("moje-filmy-test") !== -1 ||
+    location.hostname === "127.0.0.1" ||
+    location.hostname === "localhost";
+  // ?anon=1 pozwala przetestować konto anonimowe także na localhost
+  const moznaAnonimowo = !jestTest || new URLSearchParams(location.search).has("anon");
+
+  if (moznaAnonimowo && !window.mfFirebase.auth.currentUser) {
+    signInAnonymously(window.mfFirebase.auth).catch(function (blad) {
+      // np. logowanie anonimowe wyłączone w konsoli Firebase: zostaje ekran logowania
+      console.error("Nie udało się utworzyć konta anonimowego:", blad);
+      ustawKomunikat(komunikat, "Konto na próbę jest niedostępne. Zaloguj się lub załóż konto.");
+    });
+  }
+
+  // Przycisk „Załóż konto” w panelu ustawień: pokazuje ekran logowania
+  // w trybie rejestracji (nawet jeśli jesteśmy na koncie anonimowym).
+  if (przyciskZalozKonto) {
+    przyciskZalozKonto.addEventListener("click", function () {
+      trybZalozenia = true;
+      ekranLogowania.hidden = false;
+      formularz.hidden = false;
+      napisLadowanie.hidden = true;
+      // Na koncie anonimowym warto dać wyraźną informację i sposób powrotu:
+      // podanie cudzego e-maila nie może przypadkiem przenieść danych
+      const uzytkownikAnonimowy = window.mfFirebase.auth.currentUser && window.mfFirebase.auth.currentUser.isAnonymous;
+      if (uzytkownikAnonimowy) {
+        ustawKomunikat(komunikat, "Jesteś na koncie próbnym. Podaj swój e-mail, żeby go połączyć. Jeśli ten e-mail ma już konto, dane z konta próbnego zostaną przeniesione na nie. Możesz wrócić, nie podając e-maila.", true);
+        if (przyciskAnuluj) przyciskAnuluj.hidden = false;
+      } else {
+        ustawKomunikat(komunikat, "Załóż konto. Twoje listy zostaną przeniesione na nowe konto.", true);
+        if (przyciskAnuluj) przyciskAnuluj.hidden = true;
+      }
+      if (poleEmail) poleEmail.focus();
+    });
+  }
+
+  // „Wróć do konta próbnego”: zamyka ekran logowania bez łączenia konta
+  if (przyciskAnuluj) {
+    przyciskAnuluj.addEventListener("click", function () {
+      ekranLogowania.hidden = true;
+      formularz.hidden = true;
+      trybZalozenia = false;
+      ustawKomunikat(komunikat, "");
+      if (przyciskAnuluj) przyciskAnuluj.hidden = true;
+    });
+  }
 
   // Przypomnienie i zmiana hasła to dodatki: gdyby strona była w starszej wersji
   // (bez ich elementów), logowanie i tak ma działać
@@ -214,13 +312,25 @@ function start() {
     if (uzytkownik) {
       ekranLogowania.hidden = true;
       paskiKonta.hidden = false;
-      napisUzytkownik.textContent = uzytkownik.email;
+      // Konto anonimowe pokazujemy jako „Konto na próbę”, bez e-maila
+      napisUzytkownik.textContent = uzytkownik.isAnonymous ? "Konto na próbę" : uzytkownik.email;
+      // Na koncie anonimowym nie ma hasła ani czego logować (wylogowanie
+      // porzuciłoby dane konta próbnego), więc chowamy te przyciski
+      if (przyciskZmienHaslo) przyciskZmienHaslo.hidden = uzytkownik.isAnonymous;
+      if (przyciskWyloguj) przyciskWyloguj.hidden = uzytkownik.isAnonymous;
+      if (przyciskZalozKonto) przyciskZalozKonto.hidden = false;
+      if (przyciskAnuluj) przyciskAnuluj.hidden = true;
       ustawKomunikat(komunikat, "");
     } else {
       ekranLogowania.hidden = false;
       formularz.hidden = false;
       paskiKonta.hidden = true;
       napisUzytkownik.textContent = "";
+      trybZalozenia = false;
+      if (przyciskAnuluj) przyciskAnuluj.hidden = true;
+      if (przyciskZalozKonto) przyciskZalozKonto.hidden = true;
+      if (przyciskZmienHaslo) przyciskZmienHaslo.hidden = false;
+      if (przyciskWyloguj) przyciskWyloguj.hidden = false;
     }
     // Informujemy resztę aplikacji, że zmieniło się konto (np. żeby nie zostały dane poprzedniej osoby)
     window.dispatchEvent(new Event("mf-konto-zmienione"));
