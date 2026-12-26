@@ -4,7 +4,7 @@
   "description": "https://krzysztofburoszek.github.io/moje-filmy/",
   "main": "index.js",
   "scripts": {
-    "test": "node tests/ukryj.js && node tests/baner-ikony.js && node tests/migracja.test.js && node tests/logika-konta.test.js && node tests/e2e-zalozenie-konto.js && node tests/e2e-polaczenie.js",
+    "test": "node tests/ukryj.js && node tests/baner-ikony.js && node tests/migracja.test.js && node tests/logika-konta.test.js && node tests/e2e-belka-przyciski.js && node tests/e2e-zalozenie-konto.js && node tests/e2e-polaczenie.js",
     "test:dyminy": "node tests/smoke-anonimowe.js",
     "test:browser": "playwright install chromium"
   },

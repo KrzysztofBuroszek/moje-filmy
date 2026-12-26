@@ -207,15 +207,13 @@ function createFamilyButton(item, mediaType) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "przycisk-obejrzane przycisk-rodzina";
-  button.hidden = true;
+  button.hidden = false;
   button.disabled = true;
-
-  if (!window.mfFamily) {
-    return button;
-  }
 
   let hasFamily = false;
   let onList = false;
+  let sprawdzanie = false;
+  let proba = 0;
 
   const refreshLabel = () => {
     if (!hasFamily) {
@@ -229,35 +227,68 @@ function createFamilyButton(item, mediaType) {
     button.setAttribute("aria-pressed", String(onList));
   };
 
-  window.mfFamily
-    .get()
-    .then((family) => {
-      if (!family) {
+  const odblokuj = () => {
+    button.hidden = false;
+    button.disabled = false;
+  };
+
+  const sprawdz = () => {
+    if (!window.mfFamily) {
+      // moduł listy rodzinnej jeszcze się nie wczytał: poczekaj, ale nie chowaj przycisku
+      if (sprawdzanie || proba >= 20) {
         hasFamily = false;
         refreshLabel();
-        button.hidden = false;
-        button.disabled = false;
+        odblokuj();
         return;
       }
-      hasFamily = true;
-      return window.mfFamily.hasItem(item.id, mediaType);
-    })
-    .then((onFamily) => {
-      if (!hasFamily) {
-        return;
-      }
-      onList = Boolean(onFamily);
-      refreshLabel();
-      button.hidden = false;
-      button.disabled = false;
-    })
-    .catch(() => {
-      // brak dostępu do listy rodzinnej: przycisk po prostu się nie pokazuje
-      button.hidden = true;
-    });
+      sprawdzanie = true;
+      proba += 1;
+      button.disabled = true;
+      setTimeout(() => {
+        sprawdzanie = false;
+        sprawdz();
+      }, 1200);
+      return;
+    }
+
+    sprawdzanie = true;
+    window.mfFamily
+      .get()
+      .then((family) => {
+        if (!family) {
+          hasFamily = false;
+          refreshLabel();
+          odblokuj();
+          return;
+        }
+        hasFamily = true;
+        return window.mfFamily.hasItem(item.id, mediaType);
+      })
+      .then((onFamily) => {
+        if (!hasFamily) return;
+        onList = Boolean(onFamily);
+        refreshLabel();
+        odblokuj();
+      })
+      .catch(() => {
+        // brak dostępu do listy rodzinnej: przycisk zostaje widoczny, a komunikat pojawi się przy kliknięciu
+        hasFamily = false;
+        refreshLabel();
+        odblokuj();
+      })
+      .finally(() => {
+        sprawdzanie = false;
+      });
+  };
+
+  sprawdz();
 
   button.addEventListener("click", async () => {
     // brak listy: otwieramy ekran założenia/dołączenia z tą pozycją w kolejce
+    if (!window.mfFamily) {
+      showBarMessage("Lista rodzinna jest niedostępna. Odśwież stronę.");
+      return;
+    }
     if (!hasFamily) {
       if (typeof window.mfCloseDetails !== "function" || typeof window.mfOpenFamilyList !== "function") {
         showBarMessage("Nie udało się otworzyć listy rodzinnej. Odśwież stronę.");
