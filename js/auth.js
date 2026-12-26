@@ -35,6 +35,7 @@ const przyciskZmienHaslo = document.getElementById("zmien-haslo");
 const przyciskWyloguj = document.getElementById("wyloguj");
 const przyciskZalozKonto = document.getElementById("przycisk-zaloz-konto");
 const przyciskAnuluj = document.getElementById("przycisk-anuluj");
+const przyciskUdostepnij = document.getElementById("udostepnij");
 
 // Tryb „Załóż konto” (otwiera ekran logowania w trybie rejestracji)
 let trybZalozenia = false;
@@ -273,6 +274,25 @@ function start() {
     });
   }
 
+  // „Udostępnij”: wysyła link do aplikacji (Web Share API lub schowek)
+  if (przyciskUdostepnij) {
+    przyciskUdostepnij.addEventListener("click", async function () {
+      const url = location.href;
+      try {
+        if (navigator.share && navigator.canShare) {
+          await navigator.share({ title: "Seansik moje filmy", text: "Zobacz moje filmy i seriale", url });
+        } else {
+          await navigator.clipboard.writeText(url);
+          ustawKomunikat(komunikat, "Skopiowano link do schowka.", true);
+        }
+      } catch (blad) {
+        if (blad.name !== "AbortError") {
+          ustawKomunikat(komunikat, "Nie udało się udostępnić linku.", true);
+        }
+      }
+    });
+  }
+
   // „Wróć do konta próbnego”: zamyka ekran logowania bez łączenia konta
   if (przyciskAnuluj) {
     przyciskAnuluj.addEventListener("click", function () {
@@ -318,7 +338,9 @@ function start() {
       // porzuciłoby dane konta próbnego), więc chowamy te przyciski
       if (przyciskZmienHaslo) przyciskZmienHaslo.hidden = uzytkownik.isAnonymous;
       if (przyciskWyloguj) przyciskWyloguj.hidden = uzytkownik.isAnonymous;
-      if (przyciskZalozKonto) przyciskZalozKonto.hidden = false;
+      // „Załóż konto” tylko na koncie próbnym (anonimowym); na koncie e-mail
+      // niepotrzebne, bo użytkownik już ma konto
+      if (przyciskZalozKonto) przyciskZalozKonto.hidden = !uzytkownik.isAnonymous;
       if (przyciskAnuluj) przyciskAnuluj.hidden = true;
       ustawKomunikat(komunikat, "");
     } else {
