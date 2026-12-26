@@ -95,6 +95,7 @@
         </div>
         <button id="o-aplikacji" type="button">O aplikacji</button>
         <button id="zmien-haslo" type="button">Zmień hasło</button>
+        <button id="przycisk-zaloz-konto" type="button" hidden>Załóż konto</button>
         <button id="wyloguj" type="button" class="panel-wyloguj">Wyloguj</button>
       </div>
     </div>
@@ -234,6 +235,7 @@
         <button id="przycisk-zaloguj" type="submit" class="przycisk-glowny">Zaloguj się</button>
         <button id="przycisk-zaloz" type="button" class="przycisk-dodatkowy">Załóż konto</button>
         <button id="przycisk-zapomnialem" type="button" class="przycisk-link">Nie pamiętam hasła</button>
+        <button id="przycisk-anuluj" type="button" class="przycisk-dodatkowy" hidden>Wróć do konta próbnego</button>
         <p id="logowanie-komunikat" class="logowanie-komunikat" aria-live="polite"></p>
       </form>
     </div>
@@ -262,13 +264,15 @@
     <div class="logowanie-pudelko">
       <h2>O aplikacji</h2>
       <!-- numer wersji aplikacji: zwiększamy go przy każdej zmianie -->
-      <p>Wersja <span class="wersja">v0.37.1</span></p>
+      <p>Wersja <span class="wersja">v0.38.0</span></p>
       <p>Stworzone przez BUROCH.</p>
       <p>Seansik moje filmy to prywatna aplikacja do przeglądania filmów i seriali, prowadzenia własnych list i historii obejrzanych.</p>
       <p>Dane o filmach i serialach, w tym plakaty, opisy i obsada, pochodzą z bazy <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">The Movie Database (TMDB)</a>.</p>
       <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       <!-- oficjalne logo TMDB, celowo małe: ma być mniej widoczne niż nazwa aplikacji -->
       <img src="img/tmdb-logo.png" alt="Logo The Movie Database (TMDB)" class="logo-tmdb" width="64" height="64">
+      <h3>Konto na próbę</h3>
+      <p>Możesz korzystać z aplikacji bez logowania: tworzone jest wtedy tymczasowe konto w bazie, więc Twoje listy i oceny są zapisywane. Gdy założysz konto e-mailem, dane z konta próbnego przenoszą się na nie automatycznie.</p>
       <h3>Kopia zapasowa</h3>
       <p>Zapisz swoje listy, historię i notatki jako plik Markdown, np. do Obsidiana.</p>
       <button id="przycisk-eksport" type="button" class="przycisk-glowny">Przygotuj kopię</button>

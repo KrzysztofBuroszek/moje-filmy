@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Test migracji</title>
+  </head>
+  <body>
+    <pre id="wynik">start</pre>
+    <script type="module">
+      // Firestore podmieniamy na mock (tests/mock-firestore.js), a dane konta
+      // anonimowego i nowego siuszamy do magazynu w pamięci.
+      // Firestore podmieniamy na mock (tests/mock-firestore.js) po adresie gstatic,
+// więc importujemy te same pomocnicze funkcje z tego samego adresu — inaczej
+// byłyby to dwa różne egzemplarze modułu z osobnym magazynem w pamięci.
+    import {
+      __reset,
+      __seed,
+      __zawiera,
+      __dane
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+      import { przeniesDane } from "../js/migracja.js";
+
+      window.mfFirebase = { db: {} };
+
+      const wynik = document.getElementById("wynik");
+
+      try {
+        __reset();
+
+        // konto anonimowe z pełnymi danymi
+        __seed("users/stary/watched/movie_1", { typer: "movie", id: 1, hidden: false });
+        __seed("users/stary/watched/series_2", { typer: "tv", id: 2, hidden: false });
+        __seed("users/stary/personal/movie_1", { ocena: 8, przemyślenia: "super" });
+        __seed("users/stary/pending/t_3", { tytul: "Oczekuje", ocena: 3 });
+        __seed("users/stary/searches/q_4", { fraza: "batman" });
+        __seed("users/stary/settings/family", { familyId: "F1" });
+        __seed("families/F1", { members: ["stary"], nazwa: "Rodzina" });
+
+        // nowe konto puste
+        const migracja = await przeniesDane("stary", "nowy");
+
+        const raport = {
+          skopiowane: migracja.skopiowane,
+          usunięte: migracja.usunięte,
+          noweWatched: [
+            __zawiera("users/nowy/watched/movie_1"),
+            __zawiera("users/nowy/watched/series_2")
+          ],
+          nowePersonal: __zawiera("users/nowy/personal/movie_1"),
+          nowePending: __zawiera("users/nowy/pending/t_3"),
+          noweSearches: __zawiera("users/nowy/searches/q_4"),
+          stareUsunięte: [
+            !__zawiera("users/stary/watched/movie_1"),
+            !__zawiera("users/stary/personal/movie_1"),
+            !__zawiera("users/stary/pending/t_3"),
+            !__zawiera("users/stary/searches/q_4"),
+            !__zawiera("users/stary/settings/family")
+          ],
+          rodzina: __dane("families/F1"),
+          daneOsobiste: __dane("users/nowy/personal/movie_1")
+        };
+        wynik.textContent = JSON.stringify(raport, null, 2);
+        window.__wynik = raport;
+      } catch (blad) {
+        wynik.textContent = "BŁĄD: " + blad.message;
+        window.__wynik = { blad: blad.message };
+      }
+    </script>
+  </body>
+</html>
