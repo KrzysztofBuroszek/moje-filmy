@@ -356,6 +356,83 @@ async function main() {
     assert(s8b.hidden && s8b.hidden.includes("movie_1000"), "dodanie do listy rodzinnej też ukrywa z popularnej (movie_1000)");
     assert.strictEqual(s8b.cardGone, true, "po dodaniu do rodziny pozycja znika z listy popularnej");
 
+    // --- 9. Brak listy rodzinnej: przycisk "Dołącz do rodziny" i dopisanie po zapisie ---
+    await page.evaluate(() => {
+      window.__familyAdds = 0;
+      window.__familyState = { family: null, items: [] };
+      window.__familyStub = {
+        get: async () => window.__familyState.family,
+        hasItem: async (id, mediaType) =>
+          window.__familyState.items.some((entry) => entry.id === id && entry.mediaType === mediaType),
+        addItem: async (item, mediaType) => {
+          window.__familyState.items.push({ id: item.id, mediaType, title: item.title || item.name });
+          window.__familyAdds += 1;
+        },
+        removeItem: async () => {},
+        listItems: async () => window.__familyState.items,
+        create: async (name) => {
+          window.__familyState.family = { code: "TEST", name, memberCount: 1 };
+          return "TEST";
+        },
+        join: async () => {},
+        leave: async () => {},
+      };
+      Object.defineProperty(window, "mfFamily", {
+        configurable: true,
+        get: () => window.__familyStub,
+        set: () => {}, // ignorujemy nadpisanie przez family.js
+      });
+      window.__seed21(); // czyści ukryte i buduje 20 kart (pierwsza: 1000)
+    });
+    await hideOverlays(page);
+    // szczegóły z poprzedniego kroku są otwarte — zamykamy, żeby karta była klikalna
+    const detailsOpen9 = await page.evaluate(() => !document.querySelector("#szczegoly").hidden);
+    if (detailsOpen9) {
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => document.querySelector("#szczegoly").hidden, null, { timeout: 5000 });
+    }
+    await page.locator("#siatka .karta").first().locator(".karta-tytul").click();
+    await page.waitForSelector("#szczegoly:not([hidden]) .przycisk-rodzina", { timeout: 5000 });
+    const s9a = await page.evaluate(() => {
+      const btn = document.querySelector("#szczegoly .przycisk-rodzina");
+      return { label: btn ? btn.textContent : null, hidden: btn ? btn.hidden : null };
+    });
+    assert.strictEqual(s9a.label, "Dołącz do rodziny", "bez listy rodzinnej przycisk nazywa się Dołącz do rodziny");
+    assert.strictEqual(s9a.hidden, false, "bez listy rodzinnej przycisk jest widoczny");
+    // realny click: szczegóły zamykają się i pokazuje się ekran założenia listy
+    await page.locator("#szczegoly .przycisk-rodzina").click();
+    await page.waitForFunction(() => document.querySelector("#szczegoly").hidden, null, { timeout: 5000 });
+    const s9b = await page.evaluate(() => ({
+      pending: window.mfPendingFamilyItem
+        ? { id: window.mfPendingFamilyItem.item.id, mediaType: window.mfPendingFamilyItem.mediaType }
+        : null,
+      formVisible: !document.querySelector("#rodzina-brak").hidden,
+      familyVisible: !document.querySelector("#rodzina-jest").hidden,
+      familyTabActive: document.querySelector("#lista-rodzinna").classList.contains("aktywna"),
+    }));
+    assert(
+      s9b.pending && s9b.pending.id === 1000 && s9b.pending.mediaType === "movie",
+      "pozycja czeka na listę rodzinną (film 1000, movie)"
+    );
+    assert.strictEqual(s9b.formVisible, true, "pokazuje się formularz założenia listy rodzinnej");
+    assert.strictEqual(s9b.familyVisible, false, "blok listy rodzinnej jest ukryty");
+    assert.strictEqual(s9b.familyTabActive, true, "zakładka Rodzinna jest aktywna");
+    // założenie listy: ta sama pozycja dopisuje się do listy
+    await page.fill("#pole-rodzina-nazwa", "Rodzina Test");
+    await page.click("#formularz-rodzina-zaloz button");
+    await page.waitForFunction(() => !document.querySelector("#rodzina-jest").hidden, null, { timeout: 5000 });
+    const s9c = await page.evaluate(() => ({
+      adds: window.__familyAdds,
+      pending: window.mfPendingFamilyItem || null,
+      items: window.__familyState.items,
+      family: window.__familyState.family,
+    }));
+    assert.strictEqual(s9c.adds, 1, "po założeniu dopisano dokładnie jedną pozycję");
+    assert.strictEqual(s9c.pending, null, "po zapisie pozycja czekająca jest wyczyszczona");
+    assert.strictEqual(s9c.items.length, 1, "na liście jest dokładnie jedna pozycja");
+    assert.strictEqual(s9c.items[0] && s9c.items[0].id, 1000, "dodał się film 1000");
+    assert.strictEqual(s9c.family && s9c.family.name, "Rodzina Test", "lista została założona z nazwą");
+
     console.log("✅ Testy „Ukryj” przeszły (realny UI: click + Enter):");
     console.log("   1. Popularne: 20 kart, każda z Ukryj");
     console.log("   2. Zakres fabryki: tylko Popularne ma Ukryj; karta jako DIV");
@@ -365,6 +442,7 @@ async function main() {
     console.log("   6. Klucz TV: tv_<id>");
     console.log("   7. Przycisk Ukryj w ekranie szczegółów (dolny pasek) + zamknięcie + znika z popularnej");
     console.log("   8. Dodanie na listę rodzinną z szczegółów też usuwa z popularnej (i wykonaje raz)");
+    console.log("   9. Brak listy rodzinnej: przycisk „Dołącz do rodziny”, dopisanie po założeniu listy");
   } catch (e) {
     console.error("❌ Testy „Ukryj” NIE przeszły:");
     console.error(e && e.message ? e.message : e);

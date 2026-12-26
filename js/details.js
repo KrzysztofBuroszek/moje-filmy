@@ -201,7 +201,8 @@ function createWatchedButton(item, mediaType) {
 }
 
 // Przycisk "Rodzina": dodaje pozycję do wspólnej listy rodzinnej albo ją stamtąd usuwa.
-// Jest ukryty, dopóki nie wiadomo, że użytkownik należy do listy rodzinnej (window.mfFamily z js/family.js).
+// Gdy nie ma listy rodzinnej, przycisk pozwala ją założyć albo dołączyć kodem:
+// szczegóły zamyka się, a po zapisaniu ta sama pozycja trafia na listę rodzinną.
 function createFamilyButton(item, mediaType) {
   const button = document.createElement("button");
   button.type = "button";
@@ -213,9 +214,16 @@ function createFamilyButton(item, mediaType) {
     return button;
   }
 
+  let hasFamily = false;
   let onList = false;
 
   const refreshLabel = () => {
+    if (!hasFamily) {
+      button.textContent = "Dołącz do rodziny";
+      button.classList.remove("aktywny");
+      button.setAttribute("aria-pressed", "false");
+      return;
+    }
     button.textContent = "Rodzina";
     button.classList.toggle("aktywny", onList);
     button.setAttribute("aria-pressed", String(onList));
@@ -223,21 +231,46 @@ function createFamilyButton(item, mediaType) {
 
   window.mfFamily
     .get()
-    .then((family) => (family ? window.mfFamily.hasItem(item.id, mediaType) : null))
-    .then((result) => {
-      if (result === null) {
-        return; // brak listy rodzinnej: przycisk zostaje ukryty
+    .then((family) => {
+      if (!family) {
+        hasFamily = false;
+        refreshLabel();
+        button.hidden = false;
+        button.disabled = false;
+        return;
       }
-      onList = result;
+      hasFamily = true;
+      return window.mfFamily.hasItem(item.id, mediaType);
+    })
+    .then((onFamily) => {
+      if (!hasFamily) {
+        return;
+      }
+      onList = Boolean(onFamily);
       refreshLabel();
       button.hidden = false;
       button.disabled = false;
     })
     .catch(() => {
-      // bez listy rodzinnej szczegóły działają normalnie, przycisk po prostu się nie pokazuje
+      // brak dostępu do listy rodzinnej: przycisk po prostu się nie pokazuje
+      button.hidden = true;
     });
 
   button.addEventListener("click", async () => {
+    // brak listy: otwieramy ekran założenia/dołączenia z tą pozycją w kolejce
+    if (!hasFamily) {
+      if (typeof window.mfCloseDetails !== "function" || typeof window.mfOpenFamilyList !== "function") {
+        showBarMessage("Nie udało się otworzyć listy rodzinnej. Odśwież stronę.");
+        button.disabled = false;
+        return;
+      }
+      window.mfPendingFamilyItem = { item, mediaType };
+      button.disabled = true;
+      window.mfCloseDetails();
+      window.mfOpenFamilyList();
+      return;
+    }
+
     button.disabled = true; // blokada na czas zapisu
     try {
       if (onList) {
@@ -517,6 +550,9 @@ function closeDetails() {
   // sygnał dla widoku głównego, np. żeby odświeżył listę obejrzanych
   window.dispatchEvent(new Event("mf-szczegoly-zamkniete"));
 }
+
+// przycisk w szczegółach (bez listy rodzinnej) potrzebuje sposobu zamknięcia szczegółów
+window.mfCloseDetails = closeDetails;
 
 // klawisz Escape też zamyka szczegóły (przydatne na komputerze)
 document.addEventListener("keydown", (event) => {

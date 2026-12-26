@@ -546,6 +546,10 @@ async function refreshCurrentList(fallbackMessage = "", token = listToken) {
 // Zakładka Moje listy: przełącznik między listą "Chcę zobaczyć", "Oczekujące" i "Rodzinna".
 async function showListsTab() {
   setActiveTab("lists");
+  // pozycja czekająca na listę rodzinną nie przetrwa przejścia na inną kartę
+  if (activeList !== "family") {
+    window.mfPendingFamilyItem = null;
+  }
   wantButton.classList.toggle("aktywna", activeList === "want");
   pendingButton.classList.toggle("aktywna", activeList === "pending");
   familyButton.classList.toggle("aktywna", activeList === "family");
@@ -870,7 +874,20 @@ async function runFamilyAction(button, action) {
   button.disabled = true;
   try {
     await action();
+    // jeśli pozycję czekała ekran szczegółów, dopisujemy ją teraz do nowej listy
+    const pending = window.mfPendingFamilyItem;
+    window.mfPendingFamilyItem = null;
+    if (pending) {
+      await window.mfFamily.addItem(pending.item, pending.mediaType);
+      if (typeof window.mfHideMovie === "function") {
+        window.mfHideMovie(pending.mediaType, pending.item.id);
+      }
+    }
     await showFamilyList();
+    if (pending) {
+      const title = pending.item.title || pending.item.name || "pozycję";
+      showMessage(`Dodano "${title}" do listy rodzinnej.`);
+    }
   } catch (error) {
     showMessage(error.message || "Nie udało się. Spróbuj ponownie.");
   } finally {
@@ -909,6 +926,12 @@ pendingButton.addEventListener("click", () => {
   activeList = "pending";
   showListsTab();
 });
+
+// Otwiera kartę "Moje listy" na liście rodzinnej (np. z ekranu szczegółów, gdy brak listy)
+window.mfOpenFamilyList = () => {
+  activeList = "family";
+  showListsTab();
+};
 
 // Filtr dostępności streamingowej w "Chcę zobaczyć" i "Rodzinna"
 streamingSelect.addEventListener("change", async () => {
